@@ -205,9 +205,10 @@ class QuotationProcessProfile(models.Model):
         validators=[MinValueValidator(1)],
     )
     first_batch_quantity = models.PositiveIntegerField(
-        "Pierwsza partia (arkusze)",
+        "Pierwsza partia (jednostki)",
         default=100,
-        validators=[MinValueValidator(1)],
+        validators=[MinValueValidator(0)],
+        help_text="Wpisz 0, aby wyłączyć osobne liczenie pierwszej partii.",
     )
     full_speed_area = models.DecimalField(
         "Pełne tempo do powierzchni (m²)",
@@ -226,6 +227,43 @@ class QuotationProcessProfile(models.Model):
         validators=[
             MinValueValidator(Decimal("0.001")),
         ],
+    )
+
+    work_station = models.ForeignKey(
+        "production.WorkStation",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        verbose_name="Stanowisko produkcyjne",
+    )
+
+    quantity_basis = models.CharField(
+        "Wydajność liczona dla",
+        max_length=16,
+        choices=[
+            ("SHEETS", "Arkuszy"),
+            ("PRODUCTS", "Gotowych opakowań"),
+        ],
+        default="SHEETS",
+    )
+
+    setup_per_color_minutes = models.DecimalField(
+        "Dodatkowe przygotowanie na kolor (min)",
+        max_digits=8,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0)],
+    )
+
+    setup_per_pass = models.BooleanField(
+        "Przygotowanie przy każdym przelocie",
+        default=False,
+    )
+
+    first_batch_per_pass = models.BooleanField(
+        "Pierwsza partia przy każdym przelocie",
+        default=False,
     )
 
     def __str__(self):

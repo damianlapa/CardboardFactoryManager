@@ -1414,6 +1414,23 @@ class WarehouseListView(PermissionRequiredMixin, View):
         return render(request, 'warehouse/warehouse_list.html', locals())
 
 
+import calendar
+import datetime
+from collections import defaultdict
+
+from django.contrib.auth.mixins import PermissionRequiredMixin
+from django.db.models import Prefetch
+from django.shortcuts import render
+from django.urls import reverse_lazy
+from django.utils.timezone import now
+from django.views import View
+
+from warehouse.models import Delivery, DeliveryItem
+from warehousemanager.models import Buyer
+
+# Klasa korzysta z funkcji visit_counter dostępnej w docelowym views.py.
+
+
 class DeliveriesStatistics(PermissionRequiredMixin, View):
     permission_required = 'warehouse.add_delivery'
     login_url = reverse_lazy('login')
@@ -1478,7 +1495,6 @@ class DeliveriesStatistics(PermissionRequiredMixin, View):
 
     def get(self, request):
         visit_counter(request.user, 'deliveries-statistics')
-        print(request.user)
         # 1) Parametry
         today = now().date()
         year_start = datetime.date(today.year, 1, 1)
@@ -1502,19 +1518,31 @@ class DeliveriesStatistics(PermissionRequiredMixin, View):
         axis_start = self._week_start(start_raw) if group == 'week' else self._month_start(start_raw)
         axis_end = end_raw
 
-        # 2) Dane – JEDEN queryset + prefetch
-        deliveries_qs = (
-            Delivery.objects
-            .filter(date__gte=filter_start, date__lte=filter_end)
-            .select_related('provider')
-            .prefetch_related(
-                Prefetch(
-                    'deliveryitem_set',
-                    queryset=DeliveryItem.objects
-                    .select_related('order__customer')
-                    .only('delivery_id', 'quantity', 'order__dimensions', 'order__customer__name')
-                )
+        customers = list(Buyer.objects.order_by('name', 'pk').values_list('pk', 'name'))
+        customer_ids = {str(pk): pk for pk, _ in customers}
+        selected_customer_id = customer_ids.get(request.GET.get('customer', '').strip())
+
+        items_qs = DeliveryItem.objects.select_related('order__customer').only(
+            'delivery_id',
+            'quantity',
+            'order_id',
+            'order__dimensions',
+            'order__customer_id',
+            'order__customer__name',
+        )
+        deliveries_qs = Delivery.objects.filter(
+            date__gte=filter_start,
+            date__lte=filter_end,
+        ).select_related('provider')
+
+        if selected_customer_id is not None:
+            items_qs = items_qs.filter(order__customer_id=selected_customer_id)
+            deliveries_qs = deliveries_qs.filter(
+                pk__in=items_qs.order_by().values('delivery_id'),
             )
+
+        deliveries_qs = deliveries_qs.prefetch_related(
+            Prefetch('deliveryitem_set', queryset=items_qs),
         )
 
         # 3) Agregacja per okres + dostawcy/klienci
@@ -1582,6 +1610,8 @@ class DeliveriesStatistics(PermissionRequiredMixin, View):
 
         context = {
             "group": group,
+            "customers": customers,
+            "selected_customer_id": selected_customer_id,
             # pokazuj realnie wybrany zakres (bez cofania do poniedziałku)
             "start": start_raw,
             "end": end_raw,
@@ -1602,6 +1632,7 @@ class DeliveriesStatistics(PermissionRequiredMixin, View):
             "provider_values": provider_values,
         }
         return render(request, self.template_name, context)
+
 
 
 class StockView(PermissionRequiredMixin, View):

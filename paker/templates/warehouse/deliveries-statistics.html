@@ -1,6 +1,6 @@
 {% extends "__base3__.html" %}
 {% block style %}
-{% load static %}
+{% load static l10n %}
 <link rel="stylesheet" href="{% static 'css/order_list.css' %}">
 <style>
     .dashboard-grid {
@@ -21,7 +21,7 @@
     .stats-header { text-align: center; margin-top: 10px; }
     .stats-header h1 { margin: 10px 0; }
     .toolbar {
-        display: flex; gap: 10px; align-items: center; justify-content: center;
+        display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center;
         margin: 10px 0 0;
     }
     .toolbar .pill {
@@ -33,6 +33,14 @@
         cursor: pointer; font-weight: 600;
     }
     .toolbar button.active { background: #111; color: #fff; }
+    .customer-filter {
+        display: inline-flex; align-items: center; gap: 8px; max-width: 100%;
+    }
+    .customer-filter select {
+        min-width: 0; max-width: 260px; padding: 8px 12px;
+        border: 1px solid #ddd; border-radius: 12px; background: #fff;
+        font: inherit;
+    }
 </style>
 {% endblock %}
 
@@ -43,6 +51,15 @@
         <div class="pill">
             <button id="btnWeek" class="{% if group == 'week' %}active{% endif %}">Tygodnie</button>
             <button id="btnMonth" class="{% if group == 'month' %}active{% endif %}">Miesiące</button>
+        </div>
+        <div class="customer-filter">
+            <label for="customerFilter">Klient</label>
+            <select id="customerFilter" name="customer">
+                <option value="">Wszyscy klienci</option>
+                {% for customer_id, customer_name in customers %}
+                    <option value="{{ customer_id|unlocalize }}"{% if customer_id == selected_customer_id %} selected{% endif %}>{{ customer_name }}</option>
+                {% endfor %}
+            </select>
         </div>
     </div>
 
@@ -75,6 +92,7 @@
         <canvas id="providerChart"></canvas>
     </div>
 
+    {% if not selected_customer_id %}
     <div class="dashboard-box">
         <h2>Zamówienia wg klienta z filtrem m²</h2>
         <label for="threshold_min">Pokaż klientów z udziałem powierzchni ≥</label>
@@ -124,31 +142,31 @@
 
         <canvas id="lastDeliveryChart" width="800" height="400"></canvas>
     </div>
+    {% endif %}
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-    // --- helpers: querystring update preserving start/end ---
-    function setQueryParam(url, key, value) {
-        const u = new URL(url, window.location.origin);
-        if (value === null || value === undefined || value === '') {
-            u.searchParams.delete(key);
-        } else {
-            u.searchParams.set(key, value);
-        }
-        return u.toString();
-    }
-    function goWithGroup(group) {
+    const customerFilter = document.getElementById('customerFilter');
+
+    function goWithFilters(group) {
         const url = new URL(window.location.href);
-        const start = "{{ start|date:'d-m-Y' }}";
-        const end   = "{{ end|date:'d-m-Y' }}";
         url.searchParams.set('group', group);
-        if (start) url.searchParams.set('start', start);
-        if (end)   url.searchParams.set('end', end);
+        url.searchParams.set('start', "{{ start|date:'d-m-Y' }}");
+        url.searchParams.set('end', "{{ end|date:'d-m-Y' }}");
+
+        if (customerFilter.value) {
+            url.searchParams.set('customer', customerFilter.value);
+        } else {
+            url.searchParams.delete('customer');
+        }
+
         window.location.href = url.toString();
     }
-    document.getElementById('btnWeek').addEventListener('click', () => goWithGroup('week'));
-    document.getElementById('btnMonth').addEventListener('click', () => goWithGroup('month'));
+
+    document.getElementById('btnWeek').addEventListener('click', () => goWithFilters('week'));
+    document.getElementById('btnMonth').addEventListener('click', () => goWithFilters('month'));
+    customerFilter.addEventListener('change', () => goWithFilters('{{ group }}'));
 
     // --- Chart 1: linia narastająca ---
     const ctx = document.getElementById('weeksChart').getContext('2d');
@@ -250,6 +268,7 @@
         options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
     });
 
+    {% if not selected_customer_id %}
     // --- Chart 5: klienci z progiem % (z zakresem & group) ---
     const ctx5 = document.getElementById('customer2Chart').getContext('2d');
     let chart;
@@ -353,6 +372,7 @@
     selectMinDays.addEventListener('change', updateLastDeliveryChart);
     selectMaxDays.addEventListener('change', updateLastDeliveryChart);
     loadLastDeliveryChart(parseInt(selectMinDays.value), parseInt(selectMaxDays.value));
+    {% endif %}
 
     // --- animowane liczniki ---
     function animateCounter(startValue, endValue, duration, el) {

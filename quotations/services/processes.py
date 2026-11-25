@@ -1,6 +1,3 @@
-from decimal import Decimal
-
-from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from ..models import (
@@ -8,22 +5,72 @@ from ..models import (
     QuotationProcessFluteRule,
 )
 from ..process_forms import (
+    PROCESS_CHOICES,
+    ProcessSelectForm,
     ProcessProfileForm,
     ProcessFluteRuleForm,
 )
+from .process_time import (
+    calculate_process_time,
+    rotation_pass_count,
+)
 
-
-PROFILE_CODE = "ROTATION_NO_PRINT"
 
 FLUTES = ("B", "C", "E", "EB", "BC")
 
+DEFAULT_PROCESS = "ROTATION_NO_PRINT"
 
-def get_process_settings_context(data=None):
+
+def get_process_settings_context(params=None, data=None):
+    selector = ProcessSelectForm(
+        params or {"process": DEFAULT_PROCESS}
+    )
+
+    context = {
+        "selector": selector,
+        "profile_form": None,
+        "rows": [],
+    }
+
+    if not selector.is_valid():
+        return context
+
+    code = selector.cleaned_data["process"]
+
     profile = (
         QuotationProcessProfile.objects
         .prefetch_related("flute_rules")
-        .filter(code=PROFILE_CODE)
+        .filter(code=code)
         .first()
+    )
+
+    initial = {}
+
+    if profile is None and code != DEFAULT_PROCESS:
+        initial = {
+            "setup_minutes": None,
+            "setup_workers": None,
+            "run_workers": None,
+            "first_batch_quantity": (
+                100 if code == "ROTATION_PRINT" else 0
+            ),
+            "quantity_basis": (
+                "PRODUCTS"
+                if code.startswith("GLU")
+                else "SHEETS"
+            ),
+            "setup_per_pass": None,
+            "first_batch_per_pass": None,
+        }
+
+    profile_form = ProcessProfileForm(
+        data=data,
+        instance=(
+            profile
+            or QuotationProcessProfile(code=code)
+        ),
+        initial=initial,
+        prefix="profile",
     )
 
     existing = (
@@ -35,29 +82,26 @@ def get_process_settings_context(data=None):
         else {}
     )
 
-    profile_form = ProcessProfileForm(
-        data=data,
-        instance=(
-            profile
-            or QuotationProcessProfile(code=PROFILE_CODE)
-        ),
-        prefix="profile",
-    )
-
     rows = []
 
     for flute in FLUTES:
-        fast = flute in ("B", "C", "E")
-
         rule = existing.get(flute)
 
         if rule is None:
-            rule = QuotationProcessFluteRule(
-                flute=flute,
-                first_batch_minutes=10 if fast else 15,
-                max_speed=4000 if fast else 2000,
-                min_speed=1000 if fast else 500,
-            )
+            if code == DEFAULT_PROCESS:
+                fast = flute in ("B", "C", "E")
+
+                rule = QuotationProcessFluteRule(
+                    flute=flute,
+                    first_batch_minutes=10 if fast else 15,
+                    max_speed=4000 if fast else 2000,
+                    min_speed=1000 if fast else 500,
+                )
+
+            else:
+                rule = QuotationProcessFluteRule(
+                    flute=flute,
+                )
 
         rows.append({
             "flute": flute,
@@ -68,14 +112,30 @@ def get_process_settings_context(data=None):
             ),
         })
 
-    return {
+    unit_label = {
+        "SHEETS": "ark./h",
+        "PRODUCTS": "szt./h",
+    }.get(
+        profile_form["quantity_basis"].value(),
+        "jedn./h",
+    )
+
+    context.update({
+        "process_code": code,
+        "process_name": dict(PROCESS_CHOICES)[code],
         "profile_form": profile_form,
         "rows": rows,
-    }
+        "unit_label": unit_label,
+    })
+
+    return context
 
 
 @transaction.atomic
 def save_process_settings(context):
+    if context["profile_form"] is None:
+        return False
+
     valid = [
         context["profile_form"].is_valid(),
     ] + [
@@ -88,7 +148,7 @@ def save_process_settings(context):
 
     profile, _ = (
         QuotationProcessProfile.objects.update_or_create(
-            code=PROFILE_CODE,
+            code=context["process_code"],
             defaults=context["profile_form"].cleaned_data,
         )
     )
@@ -110,117 +170,12 @@ def calculate_rotation_time(
     sheet_length,
     flute,
 ):
-    """
-    Oblicza czas rotacji bez nadruku.
-
-    quantity — liczba arkuszy przechodzących przez maszynę.
-    sheet_width i sheet_length — wymiary arkusza w mm.
-    """
-    try:
-        quantity, width, length = (
-            Decimal(str(value))
-            for value in (
-                quantity,
-                sheet_width,
-                sheet_length,
-            )
-        )
-
-        if any(
-            not value.is_finite()
-            or value <= 0
-            or value != value.to_integral_value()
-            for value in (quantity, width, length)
-        ):
-            raise ValueError
-
-    except (ValueError, ArithmeticError):
-        raise ValidationError(
-            "Podaj dodatnią całkowitą liczbę arkuszy "
-            "i wymiary arkusza w mm."
-        )
-
-    profile = (
-        QuotationProcessProfile.objects
-        .filter(code=PROFILE_CODE)
-        .first()
+    # Zachowanie zgodności z dotychczasową funkcją.
+    return calculate_process_time(
+        process_code=DEFAULT_PROCESS,
+        sheet_quantity=quantity,
+        product_quantity=quantity,
+        sheet_width=sheet_width,
+        sheet_length=sheet_length,
+        flute=flute,
     )
-
-    if not profile:
-        raise ValidationError(
-            "Najpierw zapisz ustawienia rotacji "
-            "bez nadruku."
-        )
-
-    rule = profile.flute_rules.filter(
-        flute=flute.strip().upper(),
-    ).first()
-
-    if not rule:
-        raise ValidationError(
-            "Brak ustawień rotacji dla wybranej fali."
-        )
-
-    if quantity < profile.first_batch_quantity:
-        raise ValidationError(
-            "Nakład jest mniejszy od pierwszej partii "
-            "skonfigurowanej w ustawieniach."
-        )
-
-    area = width * length / Decimal("1000000")
-
-    if area <= profile.full_speed_area:
-        speed = rule.max_speed
-
-    elif area >= profile.min_speed_area:
-        speed = rule.min_speed
-
-    else:
-        # Liniowy spadek wydajności między progami.
-        fraction = (
-            (area - profile.full_speed_area)
-            / (
-                profile.min_speed_area
-                - profile.full_speed_area
-            )
-        )
-
-        speed = (
-            rule.max_speed
-            - (
-                rule.max_speed - rule.min_speed
-            ) * fraction
-        )
-
-    remaining = (
-        quantity - profile.first_batch_quantity
-    )
-
-    # Pierwsza partia ma osobny czas.
-    # Pozostały nakład jest liczony według wydajności.
-    run_minutes = (
-        rule.first_batch_minutes
-        + remaining / speed * Decimal("60")
-    )
-
-    total_minutes = (
-        profile.setup_minutes + run_minutes
-    )
-
-    # Roboczogodziny uwzględniają obsadę.
-    person_hours = (
-        profile.setup_minutes * profile.setup_workers
-        + run_minutes * profile.run_workers
-    ) / Decimal("60")
-
-    return {
-        "area_m2": area,
-        "speed": speed,
-        "setup_minutes": profile.setup_minutes,
-        "run_minutes": run_minutes,
-        "total_minutes": total_minutes,
-        "machine_hours": total_minutes / Decimal("60"),
-        "person_hours": person_hours,
-        "setup_workers": profile.setup_workers,
-        "run_workers": profile.run_workers,
-    }

@@ -132,25 +132,34 @@ class QuotationProcessSettingsView(LoginRequiredMixin, View):
     template_name = "quotations/process_settings.html"
 
     def get(self, request):
+        context = get_process_settings_context(
+            params=request.GET,
+        )
+
         return render(
             request,
             self.template_name,
-            get_process_settings_context(),
+            context,
         )
 
     def post(self, request):
         context = get_process_settings_context(
+            params=request.POST,
             data=request.POST,
         )
 
         if save_process_settings(context):
             messages.success(
                 request,
-                "Zapisano ustawienia rotacji bez nadruku.",
+                "Zapisano ustawienia procesu.",
             )
 
+            query = urlencode({
+                "process": context["process_code"],
+            })
+
             return redirect(
-                "quotations:process_settings"
+                f"{reverse('quotations:process_settings')}?{query}"
             )
 
         return render(

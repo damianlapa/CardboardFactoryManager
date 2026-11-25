@@ -26,120 +26,150 @@
             Ustawienia procesów
         </h1>
 
-        <p>Rotacja — bez nadruku</p>
+        <p>Wybierz operację i ustaw sposób liczenia czasu.</p>
     </header>
 
-    <form
-        method="post"
-        action="{% url 'quotations:process_settings' %}"
-        class="qs-process-form"
-    >
-        {% csrf_token %}
+    <section class="app-card">
+        <form
+            method="get"
+            action="{% url 'quotations:process_settings' %}"
+            class="qs-selector"
+        >
+            <div class="qs-field">
+                <label for="{{ selector.process.id_for_label }}">
+                    Proces / operacja
+                </label>
 
-        <section class="app-card">
-            <div class="app-card__header">
-                <h2 class="app-card__title">
-                    Przygotowanie i zasady pracy
-                </h2>
-            </div>
+                {{ selector.process }}
 
-            <div class="qs-process-grid">
-                {% for field in profile_form %}
-                    <div class="qs-field">
-                        <label for="{{ field.id_for_label }}">
-                            {{ field.label }}
-                        </label>
-
-                        {{ field }}
-
-                        {% for error in field.errors %}
-                            <p class="qs-error">
-                                {{ error }}
-                            </p>
-                        {% endfor %}
-                    </div>
-                {% endfor %}
-
-                {% for error in profile_form.non_field_errors %}
+                {% for error in selector.process.errors %}
                     <p class="qs-error">{{ error }}</p>
                 {% endfor %}
             </div>
-        </section>
 
-        <section class="app-card">
-            <div class="app-card__header">
-                <h2 class="app-card__title">
-                    Wydajność według fali
-                </h2>
-            </div>
+            <button
+                type="submit"
+                class="app-btn app-btn-primary"
+            >
+                Wczytaj
+            </button>
+        </form>
+    </section>
 
-            <table class="qs-table">
-                <thead>
-                    <tr>
-                        <th scope="col">Fala</th>
-                        <th scope="col">
-                            Pierwsza partia (min)
-                        </th>
-                        <th scope="col">
-                            Pełne tempo (ark./h)
-                        </th>
-                        <th scope="col">
-                            Minimalne tempo (ark./h)
-                        </th>
-                    </tr>
-                </thead>
+    {% if profile_form %}
+        <form
+            method="post"
+            action="{% url 'quotations:process_settings' %}"
+            class="qs-process-form"
+        >
+            {% csrf_token %}
 
-                <tbody>
-                    {% for row in rows %}
-                        <tr>
-                            <th scope="row">
-                                <span class="qs-flute">
-                                    {{ row.flute }}
-                                </span>
-                            </th>
+            <input
+                type="hidden"
+                name="process"
+                value="{{ process_code }}"
+            >
 
-                            {% for field in row.form %}
-                                <td>
-                                    {{ field }}
+            <section class="app-card">
+                <div class="app-card__header">
+                    <h2 class="app-card__title">
+                        {{ process_name }}
+                    </h2>
+                </div>
 
-                                    {% for error in field.errors %}
-                                        <p class="qs-error">
-                                            {{ error }}
-                                        </p>
-                                    {% endfor %}
-                                </td>
+                <div class="qs-process-grid">
+                    {% for field in profile_form %}
+                        <div class="qs-field">
+                            <label for="{{ field.id_for_label }}">
+                                {{ field.label }}
+                            </label>
+
+                            {{ field }}
+
+                            {% if field.help_text %}
+                                <small>{{ field.help_text }}</small>
+                            {% endif %}
+
+                            {% for error in field.errors %}
+                                <p class="qs-error">{{ error }}</p>
                             {% endfor %}
-                        </tr>
-
-                        {% if row.form.non_field_errors %}
-                            <tr>
-                                <td colspan="4">
-                                    {{ row.form.non_field_errors }}
-                                </td>
-                            </tr>
-                        {% endif %}
+                        </div>
                     {% endfor %}
-                </tbody>
-            </table>
 
-            <footer class="qs-footer">
-                <p>
-                    Między progami powierzchni tempo
-                    spada liniowo. Od górnego progu
-                    pozostaje na poziomie minimalnym.
-                    Przygotowanie i pierwsza partia
-                    są liczone osobno.
-                </p>
+                    {% for error in profile_form.non_field_errors %}
+                        <p class="qs-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            </section>
 
-                <button
-                    type="submit"
-                    class="app-btn app-btn-primary"
-                >
-                    Zapisz ustawienia
-                </button>
-            </footer>
-        </section>
-    </form>
+            <section class="app-card">
+                <div class="app-card__header">
+                    <h2 class="app-card__title">
+                        Wydajność według fali — {{ unit_label }}
+                    </h2>
+                </div>
+
+                <table class="qs-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Fala</th>
+                            <th scope="col">Pierwsza partia (min)</th>
+                            <th scope="col">Pełne tempo</th>
+                            <th scope="col">Minimalne tempo</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for row in rows %}
+                            <tr>
+                                <th scope="row">
+                                    <span class="qs-flute">
+                                        {{ row.flute }}
+                                    </span>
+                                </th>
+
+                                {% for field in row.form %}
+                                    <td>
+                                        {{ field }}
+
+                                        {% for error in field.errors %}
+                                            <p class="qs-error">
+                                                {{ error }}
+                                            </p>
+                                        {% endfor %}
+                                    </td>
+                                {% endfor %}
+                            </tr>
+
+                            {% if row.form.non_field_errors %}
+                                <tr>
+                                    <td colspan="4">
+                                        {{ row.form.non_field_errors }}
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <footer class="qs-footer">
+                    <p>
+                        Dla stałej wydajności wpisz identyczne
+                        pełne i minimalne tempo.
+                        Pierwsza partia ustawiona na 0
+                        wyłącza jej osobne liczenie.
+                    </p>
+
+                    <button
+                        type="submit"
+                        class="app-btn app-btn-primary"
+                    >
+                        Zapisz ustawienia
+                    </button>
+                </footer>
+            </section>
+        </form>
+    {% endif %}
 
 </div>
 {% endblock %}
