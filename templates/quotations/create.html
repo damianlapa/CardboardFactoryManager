@@ -48,6 +48,26 @@
                     {{ form.date }}
                     <div class="qc-errors" id="id_date_errors">{% for error in form.date.errors %}<p>{{ error }}</p>{% endfor %}</div>
                 </div>
+                <div class="qc-field">
+    <label for="{{ form.labor_hour_cost.id_for_label }}">
+        {{ form.labor_hour_cost.label }}
+    </label>
+
+    {{ form.labor_hour_cost }}
+
+    <p class="qc-help">
+        Stawka zostanie zapisana dla tej wyceny.
+    </p>
+
+    <div
+        class="qc-errors"
+        id="id_labor_hour_cost_errors"
+    >
+        {% for error in form.labor_hour_cost.errors %}
+            <p>{{ error }}</p>
+        {% endfor %}
+    </div>
+</div>
             </div>
 
             <footer class="qc-footer">

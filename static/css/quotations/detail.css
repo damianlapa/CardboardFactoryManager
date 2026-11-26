@@ -330,3 +330,65 @@
     color: var(--app-danger);
     font-size: 12px;
 }
+
+.quotation-detail .qt-process-auto {
+    margin-top: 5px;
+    padding: 3px 7px;
+
+    border: 1px solid var(--app-border-strong);
+    border-radius: var(--app-radius-sm);
+
+    background: var(--app-surface);
+    color: var(--app-primary);
+
+    font-size: 10px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.quotation-detail .qt-process-status {
+    display: block;
+    margin-top: 5px;
+
+    color: var(--app-text-secondary);
+    font-size: 10px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.quotation-detail .qt-process-status:empty {
+    display: none;
+}
+
+.quotation-detail .qt-quote-rate {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+
+    padding: 16px;
+    border-bottom: 1px solid var(--app-border);
+}
+
+.quotation-detail .qt-rate-field {
+    display: grid;
+    gap: 6px;
+    width: 220px;
+    max-width: 100%;
+}
+
+.quotation-detail .qt-rate-field label {
+    margin: 0;
+    color: var(--app-text-secondary);
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.quotation-detail .qt-rate-error {
+    color: var(--app-danger);
+    font-size: 11px;
+}
+
+.quotation-detail .qt-rate-error p {
+    margin: 0;
+}

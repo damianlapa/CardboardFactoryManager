@@ -21,6 +21,7 @@
             const count = workValue(row).length;
             updateSheetPrice(row);
             updatePrintBadge(row);
+            scheduleFinalPrice(row);
 
 row.querySelector('[data-work]').title = (
     `Kalkulator godzin · wpisów: ${count}`
@@ -288,7 +289,9 @@ rows.addEventListener('focusout', event => {
 // aby uniknąć błędów zmiennoprzecinkowych.
 const totalHundredths = entries.reduce(
     (sum, entry) => (
-        sum + Math.round(Number(entry.hours) * 100)
+        sum
+        + Math.round(Number(entry.hours) * 100)
+        * Number(entry.employees)
     ),
     0
 );
@@ -360,7 +363,12 @@ const sheetSourceFields = new Set([
 async function calculateSheet(row) {
     clearTimeout(sheetTimers.get(row));
 
-    sheetRequests.get(row)?.abort();
+    cancelAutomaticProcess(row);
+
+sheetRequests.get(row)?.abort();
+sheetRequests.delete(row);
+
+row.dataset.sheetPending = '1';
 
     if (!row.isConnected) return;
 
@@ -393,6 +401,7 @@ async function calculateSheet(row) {
         status.textContent = (
             'Uzupełnij FEFCO, materiał i wymiary pudełka.'
         );
+        row.dataset.sheetPending = '0';
         return;
     }
 
@@ -443,6 +452,11 @@ async function calculateSheet(row) {
             data.products_per_sheet
         );
         updateSheetPrice(row);
+        field(row, 'sheet_die_margin').value = 'False';
+
+row.dataset.sheetPending = '0';
+
+calculateProcess(row);
 
         markDirty();
 
@@ -458,6 +472,11 @@ async function calculateSheet(row) {
             );
         }
     }
+    finally {
+    if (sheetRequests.get(row) === controller) {
+        row.dataset.sheetPending = '0';
+    }
+}
 }
 
 function scheduleSheetCalculation(event) {
@@ -475,7 +494,12 @@ function scheduleSheetCalculation(event) {
     const row = input.closest('[data-item]');
 
     if (!row) return;
+    cancelAutomaticProcess(row);
 
+row.dataset.sheetPending = '1';
+
+sheetRequests.get(row)?.abort();
+sheetRequests.delete(row);
     clearTimeout(sheetTimers.get(row));
     sheetRequests.get(row)?.abort();
 
@@ -721,11 +745,491 @@ printEditor.addEventListener('submit', event => {
     field(activePrintRow, 'print_colors').value = (
         JSON.stringify(colors)
     );
+    scheduleFinalPrice(activePrintRow);
 
     updatePrintBadge(activePrintRow);
     markDirty();
+    calculateProcess(activePrintRow);
     printModal.close();
 });
+const processTimers = new WeakMap();
+const processRequests = new WeakMap();
 
+function processFlag(row, name) {
+    return (
+        String(field(row, name).value).toLowerCase()
+        === 'true'
+    );
+}
+
+function processStatus(row, message) {
+    row.querySelector('[data-process-status]').textContent = (
+        message
+    );
+}
+
+function cancelAutomaticProcess(row) {
+    clearTimeout(processTimers.get(row));
+
+    processRequests.get(row)?.abort();
+    processRequests.delete(row);
+
+    row.dataset.processPending = '0';
+    row.dataset.processOk = '0';
+
+    row.querySelector('[data-work]').disabled = false;
+}
+
+function lockManualProcess(row) {
+    field(row, 'process_manual').value = 'True';
+
+    cancelAutomaticProcess(row);
+
+    processStatus(
+        row,
+        'Stanowiska ustawione ręcznie. Auto przywraca automat.'
+    );
+
+    markDirty();
+}
+
+async function calculateProcess(row) {
+    cancelAutomaticProcess(row);
+
+    if (!row.isConnected) return;
+
+    if (processFlag(row, 'process_manual')) {
+        processStatus(
+            row,
+            'Stanowiska ustawione ręcznie. Auto przywraca automat.'
+        );
+        return;
+    }
+
+    if (row.dataset.sheetPending === '1') {
+        processStatus(
+            row,
+            'Oczekiwanie na przeliczenie arkusza…'
+        );
+        return;
+    }
+
+    const names = [
+        'packaging_type',
+        'material',
+        'length',
+        'width',
+        'height',
+        'quantity',
+        'products_per_sheet',
+        'sheet_width',
+        'sheet_length',
+        'sheet_die_margin',
+    ];
+
+    const values = Object.fromEntries(
+        names.map(name => [
+            name,
+            field(row, name).value,
+        ])
+    );
+
+    const incomplete = names.some(name => (
+        name !== 'sheet_die_margin'
+        && (
+            !values[name]
+            || Number(values[name]) <= 0
+        )
+    ));
+
+    if (incomplete) {
+        processStatus(
+            row,
+            'Uzupełnij dane pozycji i arkusza.'
+        );
+        return;
+    }
+
+    const controller = new AbortController();
+
+    processRequests.set(row, controller);
+
+    row.dataset.processPending = '1';
+    row.querySelector('[data-work]').disabled = true;
+
+    processStatus(row, 'Dobieranie procesu…');
+
+    try {
+        const url = new URL(
+            root.dataset.processUrl,
+            location.origin
+        );
+
+        Object.entries(values).forEach(([name, value]) => {
+            url.searchParams.set(name, value);
+        });
+
+        url.searchParams.set(
+            'colors_count',
+            String(getPrintColors(row).length)
+        );
+
+        const response = await fetch(url, {
+            signal: controller.signal,
+            headers: {
+                'Accept': 'application/json',
+            },
+        });
+
+        if (!response.ok || response.redirected) {
+            throw new Error('request');
+        }
+
+        const data = await response.json();
+
+        if (
+            !row.isConnected
+            || processRequests.get(row) !== controller
+            || controller.signal.aborted
+            || processFlag(row, 'process_manual')
+        ) {
+            return;
+        }
+
+        if (!data.ok) {
+            processStatus(row, data.message);
+            return;
+        }
+
+        let changed = (
+            JSON.stringify(workValue(row))
+            !== JSON.stringify(data.work_entries)
+        );
+
+        field(row, 'work_entries').value = (
+            JSON.stringify(data.work_entries)
+        );
+
+        for (
+            const name of [
+                'sheet_width',
+                'sheet_length',
+                'products_per_sheet',
+            ]
+        ) {
+            changed ||= (
+                Number(field(row, name).value)
+                !== Number(data[name])
+            );
+
+            field(row, name).value = data[name];
+        }
+
+        changed ||= (
+            processFlag(row, 'sheet_die_margin')
+            !== data.sheet_die_margin
+        );
+
+        field(row, 'sheet_die_margin').value = (
+            data.sheet_die_margin ? 'True' : 'False'
+        );
+
+        if (!processFlag(row, 'hours_manual')) {
+            changed ||= (
+                Number(field(row, 'hours').value)
+                !== Number(data.hours)
+            );
+
+            field(row, 'hours').value = data.hours;
+        }
+
+        row.dataset.processOk = '1';
+
+        processStatus(row, data.message);
+
+        refreshRows();
+        updateSheetPrice(row);
+
+        if (changed) {
+            markDirty();
+        }
+
+    } catch (error) {
+        if (
+            error.name !== 'AbortError'
+            && processRequests.get(row) === controller
+        ) {
+            processStatus(
+                row,
+                'Nie udało się przeliczyć procesu. Spróbuj ponownie.'
+            );
+        }
+
+    } finally {
+        if (processRequests.get(row) === controller) {
+            row.dataset.processPending = '0';
+            row.querySelector('[data-work]').disabled = false;
+        }
+    }
+}
+
+rows.addEventListener('input', event => {
+    const name = event.target.name?.replace(
+        /^items-\d+-/,
+        ''
+    );
+
+    if (
+        ![
+            'quantity',
+            'sheet_width',
+            'sheet_length',
+        ].includes(name)
+    ) {
+        return;
+    }
+
+    const row = event.target.closest('[data-item]');
+
+    cancelAutomaticProcess(row);
+
+    processTimers.set(
+        row,
+        setTimeout(() => calculateProcess(row), 300)
+    );
+});
+
+rows.addEventListener('click', event => {
+    const button = event.target.closest('[data-auto-process]');
+
+    if (!button) return;
+
+    const row = button.closest('[data-item]');
+
+    field(row, 'process_manual').value = 'False';
+
+    markDirty();
+    calculateProcess(row);
+});
+
+tableForm.addEventListener('submit', event => {
+    const blocked = [
+        ...rows.querySelectorAll('[data-item]')
+    ].some(row => (
+        row.dataset.sheetPending === '1'
+        || (
+            !processFlag(row, 'process_manual')
+            && (
+                row.dataset.processPending === '1'
+                || row.dataset.processOk !== '1'
+            )
+        )
+    ));
+
+    if (blocked) {
+        event.preventDefault();
+        markDirty();
+
+        document.getElementById('saveStatus').textContent = (
+            'Poczekaj na obliczenia lub popraw błąd procesu. '
+            + 'Możesz też ustawić stanowiska ręcznie.'
+        );
+    }
+});
+
+rows.querySelectorAll('[data-item]').forEach(row => {
+    calculateProcess(row);
+});
+const priceTimers = new WeakMap();
+const priceRequests = new WeakMap();
+const lastPrices = new WeakMap();
+
+function scheduleFinalPrice(row) {
+    if (!lastPrices.has(row)) {
+        lastPrices.set(row, field(row, 'price').value);
+    }
+
+    clearTimeout(priceTimers.get(row));
+
+    priceRequests.get(row)?.abort();
+    priceRequests.delete(row);
+
+    field(row, 'price').value = '';
+
+    priceTimers.set(
+        row,
+        setTimeout(() => calculateFinalPrice(row), 200)
+    );
+}
+
+async function calculateFinalPrice(row) {
+    if (!row.isConnected) return;
+
+    const status = row.querySelector('[data-price-status]');
+    const output = field(row, 'price');
+
+    if (
+        row.dataset.sheetPending === '1'
+        || row.dataset.processPending === '1'
+        || (
+            !processFlag(row, 'process_manual')
+            && row.dataset.processOk !== '1'
+        )
+    ) {
+        status.textContent = (
+            'Oczekiwanie na arkusz i proces…'
+        );
+        return;
+    }
+
+    const rate = (
+        tableForm.querySelector(
+            '[name="labor_hour_cost"]'
+        )?.value ?? ''
+    );
+
+    const values = {
+        quantity: field(row, 'quantity').value,
+        products_per_sheet: field(row, 'products_per_sheet').value,
+        sheet_width: field(row, 'sheet_width').value,
+        sheet_length: field(row, 'sheet_length').value,
+        material_price: field(row, 'material_price').value,
+        labor_hours: field(row, 'hours').value,
+        labor_hour_cost: rate,
+        print_colors: field(row, 'print_colors').value,
+    };
+
+    const incomplete = Object.entries(values).some(
+        ([name, value]) => (
+            name !== 'print_colors'
+            && (
+                value === ''
+                || !Number.isFinite(Number(value))
+            )
+        )
+    );
+
+    if (incomplete) {
+        status.textContent = (
+            'Uzupełnij dane i koszt roboczogodziny.'
+        );
+        return;
+    }
+
+    const controller = new AbortController();
+
+    priceRequests.set(row, controller);
+    status.textContent = 'Obliczanie ceny…';
+
+    try {
+        const response = await fetch(root.dataset.priceUrl, {
+            method: 'POST',
+            signal: controller.signal,
+            headers: {
+                'Accept': 'application/json',
+                'X-CSRFToken': tableForm.querySelector(
+                    '[name="csrfmiddlewaretoken"]'
+                ).value,
+            },
+            body: new URLSearchParams(values),
+        });
+
+        if (!response.ok || response.redirected) {
+            throw new Error('request');
+        }
+
+        const data = await response.json();
+
+        if (
+            !row.isConnected
+            || priceRequests.get(row) !== controller
+            || controller.signal.aborted
+        ) {
+            return;
+        }
+
+        if (!data.ok) {
+            status.textContent = data.message;
+            return;
+        }
+
+        output.value = data.unit_price;
+
+        output.title = (
+            `Cały nakład — materiał: ${data.material_total} PLN; `
+            + `praca: ${data.labor_total} PLN; `
+            + `farba: ${data.ink_total} PLN (${data.ink_kg} kg).`
+        );
+
+        const sheetOutput = row.querySelector(
+            '[data-sheet-price]'
+        );
+
+        if (sheetOutput) {
+            sheetOutput.value = data.sheet_price;
+        }
+
+        status.textContent = '';
+
+        if (
+            Number(lastPrices.get(row))
+            !== Number(data.unit_price)
+        ) {
+            markDirty();
+        }
+
+        lastPrices.set(row, data.unit_price);
+
+    } catch (error) {
+        if (
+            error.name !== 'AbortError'
+            && priceRequests.get(row) === controller
+        ) {
+            status.textContent = (
+                'Nie udało się obliczyć ceny.'
+            );
+        }
+    }
+}
+
+const priceSourceFields = new Set([
+    'quantity',
+    'products_per_sheet',
+    'sheet_width',
+    'sheet_length',
+    'material_price',
+    'hours',
+    'length',
+    'width',
+    'height',
+    'packaging_type',
+    'material',
+]);
+
+function handleFinalPriceInput(event) {
+    if (event.target.name === 'labor_hour_cost') {
+        rows.querySelectorAll('[data-item]').forEach(row => {
+            scheduleFinalPrice(row);
+        });
+
+        return;
+    }
+
+    const name = event.target.name?.replace(
+        /^items-\d+-/,
+        ''
+    );
+
+    if (!priceSourceFields.has(name)) return;
+
+    const row = event.target.closest('[data-item]');
+
+    if (row) {
+        scheduleFinalPrice(row);
+    }
+}
+
+tableForm.addEventListener('input', handleFinalPriceInput);
+tableForm.addEventListener('change', handleFinalPriceInput);
     refreshRows();
 })();

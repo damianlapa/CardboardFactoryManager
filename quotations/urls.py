@@ -1,6 +1,6 @@
 from django.urls import path
 from .views import QuotationCreateView, QuotationDashboardView, QuotationDetailView, QuotationMaterialSearchView, \
-    QuotationSettingsView, QuotationSheetCalculationView, QuotationProcessSettingsView
+    QuotationSettingsView, QuotationSheetCalculationView, QuotationProcessSettingsView, QuotationAutoProcessView, QuotationPriceCalculationView
 
 app_name = "quotations"
 
@@ -27,5 +27,17 @@ urlpatterns += [
         "settings/processes/",
         QuotationProcessSettingsView.as_view(),
         name="process_settings",
+    ),
+
+    path(
+        "calculate-process/",
+        QuotationAutoProcessView.as_view(),
+        name="calculate_process",
+    ),
+
+    path(
+        "calculate-price/",
+        QuotationPriceCalculationView.as_view(),
+        name="calculate_price",
     ),
 ]

@@ -4,7 +4,7 @@
 {% block page_title %}Wycena #{{ quotation.pk }}{% endblock %}
 {% block style %}<link rel="stylesheet" href="{% static 'css/quotations/detail.css' %}">{% endblock %}
 {% block content %}
-<div class="quotation-detail" id="quotationEditor" data-materials-url="{% url 'quotations:materials' %}" data-sheet-url="{% url 'quotations:calculate_sheet' %}">
+<div class="quotation-detail" id="quotationEditor" data-price-url="{% url 'quotations:calculate_price' %}" data-process-url="{% url 'quotations:calculate_process' %}" data-materials-url="{% url 'quotations:materials' %}" data-sheet-url="{% url 'quotations:calculate_sheet' %}">
     <header class="qt-header">
         <div><a class="qt-back" href="{% url 'quotations:dashboard' %}">← Centrum wycen</a><h1 class="app-page-title">Wycena #{{ quotation.pk }}</h1><p class="qt-description">{{ quotation.customer.name }} · {{ quotation.date|date:"d.m.Y" }}</p></div>
         <div class="qt-header-actions">
@@ -29,6 +29,30 @@
     </header>
     <form method="post" id="quotationItems" class="app-card qt-items">
         {% csrf_token %}{{ formset.management_form }}
+        <div class="qt-quote-rate">
+    <div class="qt-rate-field">
+        <label
+            for="{{ labor_hour_cost_form.labor_hour_cost.id_for_label }}"
+        >
+            Koszt roboczogodziny (PLN/rbh)
+        </label>
+
+        {{ labor_hour_cost_form.labor_hour_cost }}
+
+        <div
+            class="qt-rate-error"
+            id="id_labor_hour_cost_errors"
+        >
+            {% for error in labor_hour_cost_form.labor_hour_cost.errors %}
+                <p>{{ error }}</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <span class="qt-hint">
+        Stawka przypisana do tej wyceny.
+    </span>
+</div>
         <div class="app-card__header"><h2 class="app-card__title">Pozycje wyceny</h2><span class="qt-hint">Zmiany w tabeli i modalach zapiszesz przyciskiem poniżej.</span></div>
         {% if formset.non_form_errors %}<div class="qt-error" role="alert">{{ formset.non_form_errors }}</div>{% endif %}
         <div class="qt-table-wrap" role="region" aria-label="Edytowalna tabela pozycji" tabindex="0">

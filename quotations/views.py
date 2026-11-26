@@ -27,6 +27,15 @@ from .services.settings import (
 )
 
 from .services.sheet import calculate_sheet
+from django.core.exceptions import ValidationError
+
+from .services.auto_process import plan_quotation_process
+
+from .quote_forms import QuotationLaborCostForm
+from .services.items import save_quotation_with_items
+
+from .pricing_forms import PriceCalculationForm
+from .services.pricing import calculate_item_price
 
 
 class QuotationDashboardView(LoginRequiredMixin, View):
@@ -55,16 +64,57 @@ class QuotationDetailView(LoginRequiredMixin, View):
     def get(self, request, quotation_id):
         quotation = get_quotation(quotation_id)
         formset = get_item_formset(quotation)
-        return render(request, self.template_name, get_detail_context(quotation, formset))
+
+        return render(
+            request,
+            self.template_name,
+            get_detail_context(quotation, formset),
+        )
 
     def post(self, request, quotation_id):
         quotation = get_quotation(quotation_id)
-        formset = get_item_formset(quotation, request.POST)
-        if formset.is_valid():
-            save_quotation_items(formset)
-            messages.success(request, "Zapisano pozycje wyceny.")
-            return redirect("quotations:detail", quotation_id=quotation.pk)
-        return render(request, self.template_name, get_detail_context(quotation, formset))
+
+        cost_form = QuotationLaborCostForm(request.POST)
+        cost_valid = cost_form.is_valid()
+
+        quotation.labor_hour_cost = (
+            cost_form.cleaned_data["labor_hour_cost"]
+            if cost_valid
+            else None
+        )
+
+        formset = get_item_formset(
+            quotation,
+            request.POST,
+        )
+
+        items_valid = formset.is_valid()
+
+        if cost_valid and items_valid:
+            save_quotation_with_items(
+                quotation=quotation,
+                formset=formset,
+                labor_hour_cost=(
+                    cost_form.cleaned_data["labor_hour_cost"]
+                ),
+            )
+
+            messages.success(request, "Zapisano wycenę.")
+
+            return redirect(
+                "quotations:detail",
+                quotation_id=quotation.pk,
+            )
+
+        return render(
+            request,
+            self.template_name,
+            get_detail_context(
+                quotation,
+                formset,
+                labor_hour_cost_form=cost_form,
+            ),
+        )
 
 
 class QuotationMaterialSearchView(LoginRequiredMixin, View):
@@ -167,3 +217,54 @@ class QuotationProcessSettingsView(LoginRequiredMixin, View):
             self.template_name,
             context,
         )
+
+
+class QuotationAutoProcessView(LoginRequiredMixin, View):
+    login_url = "login"
+
+    def get(self, request):
+        try:
+            result = plan_quotation_process(request.GET)
+
+        except ValidationError as exc:
+            return JsonResponse({
+                "ok": False,
+                "message": " ".join(exc.messages),
+            })
+
+        return JsonResponse({
+            "ok": True,
+            **result,
+        })
+
+
+class QuotationPriceCalculationView(LoginRequiredMixin, View):
+    login_url = "login"
+
+    def post(self, request):
+        form = PriceCalculationForm(request.POST)
+
+        if not form.is_valid():
+            return JsonResponse({
+                "ok": False,
+                "message": (
+                    "Sprawdź ilość, format, cenę materiału, "
+                    "roboczogodziny, stawkę i kolory."
+                ),
+            })
+
+        try:
+            result = calculate_item_price(
+                **form.cleaned_data
+            )
+
+        except ValidationError as exc:
+            return JsonResponse({
+                "ok": False,
+                "message": " ".join(exc.messages),
+            })
+
+        return JsonResponse({
+            "ok": True,
+            **result,
+        })

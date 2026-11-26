@@ -3,20 +3,23 @@ from ..models import QuotationWorkEntry
 from decimal import Decimal
 from ..models import QuotationPrintColor
 
+
 def sum_work_hours(entries):
-    return sum(
-        (
-            Decimal(entry["hours"])
-            for entry in entries
-        ),
-        Decimal("0.00"),
-    )
+    from .pricing import sum_labor_hours
+
+    return sum_labor_hours(entries)
 
 
 @transaction.atomic
 def save_quotation_items(formset):
     for form in formset.forms:
-        if not form.has_changed() or not form.cleaned_data:
+        if not form.cleaned_data:
+            continue
+
+        if (
+                not form.has_changed()
+                and not getattr(form, "auto_process_changed", False)
+        ):
             continue
         item = form.save(commit=False)
         item.quotation = formset.instance
@@ -35,3 +38,19 @@ def save_quotation_items(formset):
             )
             for color in form.cleaned_data["print_colors"]
         ])
+
+
+@transaction.atomic
+def save_quotation_with_items(
+    quotation,
+    formset,
+    labor_hour_cost,
+):
+    quotation.labor_hour_cost = labor_hour_cost
+    quotation.full_clean()
+
+    quotation.save(
+        update_fields=["labor_hour_cost"],
+    )
+
+    save_quotation_items(formset)

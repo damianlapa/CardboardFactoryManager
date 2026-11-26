@@ -26,6 +26,7 @@
 
         <span aria-hidden="true">×</span>
         {{ form.sheet_width }}
+        {{ form.sheet_die_margin }}
     </div>
 
     <small
@@ -73,7 +74,31 @@
     >
         Wpisano ręcznie
     </small>
+        {{ form.process_manual }}
+
+<button
+    type="button"
+    class="qt-process-auto"
+    data-auto-process
+    title="Dobierz stanowiska automatycznie"
+>
+    Auto
+</button>
+
+<small
+    class="qt-process-status"
+    data-process-status
+    role="status"
+></small>
 </td>
-    <td>{{ form.price }}</td>
+    <td>
+    {{ form.price }}
+
+    <small
+        class="qt-process-status"
+        data-price-status
+        role="status"
+    ></small>
+</td>
 </tr>
 {% if form.errors %}<tr class="qt-row-errors"><td colspan="14"><strong>Błędy pozycji:</strong>{{ form.errors }}</td></tr>{% endif %}

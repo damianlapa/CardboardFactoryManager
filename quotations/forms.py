@@ -8,9 +8,12 @@ from production.models import WorkStation
 from .models import Quotation, QuotationCustomer, QuotationItem
 
 from .services.items import sum_work_hours
+from decimal import Decimal
+from .quote_forms import QuotationLaborCostForm
+from .services.create import get_default_labor_hour_cost
+from .services.pricing import calculate_item_price
 
-
-class QuotationCreateForm(forms.Form):
+class QuotationCreateForm(QuotationLaborCostForm):
     customer = forms.ModelChoiceField(
         label="Klient wycen",
         queryset=QuotationCustomer.objects.none(),
@@ -41,6 +44,13 @@ class QuotationCreateForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["customer"].queryset = QuotationCustomer.objects.order_by("name", "pk")
+        if (
+            not self.is_bound
+            and "labor_hour_cost" not in self.initial
+        ):
+            self.initial["labor_hour_cost"] = (
+                get_default_labor_hour_cost()
+            )
 
     def clean(self):
         cleaned_data = super().clean()
@@ -85,15 +95,22 @@ class QuotationItemForm(forms.ModelForm):
             "hours",
             "hours_manual",
             "price",
+            "process_manual",
+            "sheet_die_margin",
         )
 
         widgets = {
             "material": forms.HiddenInput,
             "hours_manual": forms.HiddenInput,
+            "process_manual": forms.HiddenInput,
+            "sheet_die_margin": forms.HiddenInput,
         }
 
     def __init__(self, *args, **kwargs):
+        self.quotation = kwargs.pop("quotation", None)
         super().__init__(*args, **kwargs)
+        if self.quotation is None and self.instance.quotation_id:
+            self.quotation = self.instance.quotation
         self.fields["packaging_type"].queryset = self.fields["packaging_type"].queryset.order_by("code")
         self.fields["packaging_type"].empty_label = "— FEFCO —"
         if self.instance.pk:
@@ -125,18 +142,106 @@ class QuotationItemForm(forms.ModelForm):
                 for color in self.instance.print_colors.all()
             ]
 
-    def clean(self):
-        cleaned_data = super().clean()
+        self.fields["price"].disabled = True
 
-        if (
-            not cleaned_data.get("hours_manual")
-            and "work_entries" in cleaned_data
-        ):
-            cleaned_data["hours"] = sum_work_hours(
-                cleaned_data["work_entries"]
+        self.fields["price"].widget.attrs.update({
+            "readonly": True,
+            "class": "qt-calculated-price",
+            "step": "0.0001",
+            "placeholder": "—",
+        })
+
+        self.fields["hours"].label = "Roboczogodziny"
+
+        self.fields["hours"].widget.attrs["aria-label"] = (
+            "Łączne roboczogodziny"
+        )
+
+    def clean(self):
+        data = super().clean()
+
+        self.auto_process_changed = False
+
+        if self.errors:
+            return data
+
+        if not data.get("process_manual"):
+            from .services.auto_process import (
+                plan_quotation_process,
             )
 
-        return cleaned_data
+            result = plan_quotation_process({
+                "packaging_type": data["packaging_type"].pk,
+                "material": data["material"].pk,
+                "length": data["length"],
+                "width": data["width"],
+                "height": data["height"],
+                "quantity": data["quantity"],
+                "products_per_sheet": data["products_per_sheet"],
+                "sheet_width": data["sheet_width"],
+                "sheet_length": data["sheet_length"],
+                "sheet_die_margin": data.get(
+                    "sheet_die_margin",
+                    False,
+                ),
+                "colors_count": len(data["print_colors"]),
+            })
+
+            self.auto_process_changed = (
+                    result["work_entries"]
+                    != self.initial.get("work_entries", [])
+            )
+
+            data["work_entries"] = result["work_entries"]
+
+            for name in ("sheet_width", "sheet_length"):
+                self.auto_process_changed |= (
+                        result[name]
+                        != (self.initial.get(name) or 0)
+                )
+                data[name] = result[name]
+
+            data["products_per_sheet"] = Decimal(
+                result["products_per_sheet"]
+            )
+
+            data["sheet_die_margin"] = (
+                result["sheet_die_margin"]
+            )
+
+        if not data.get("hours_manual"):
+            hours = sum_work_hours(data["work_entries"])
+
+            self.auto_process_changed |= (
+                    hours != self.instance.hours
+            )
+
+            data["hours"] = hours
+
+        pricing = calculate_item_price(
+            quantity=data["quantity"],
+            products_per_sheet=data["products_per_sheet"],
+            sheet_width=data["sheet_width"],
+            sheet_length=data["sheet_length"],
+            material_price=data["material_price"],
+            labor_hours=data["hours"],
+            labor_hour_cost=(
+                self.quotation.labor_hour_cost
+                if self.quotation is not None
+                else None
+            ),
+            print_colors=data["print_colors"],
+        )
+
+        price = Decimal(pricing["unit_price"])
+
+        self.auto_process_changed |= (
+            price != self.instance.price
+        )
+
+        data["price"] = price
+
+        return data
 
 
     def clean_print_colors(self):

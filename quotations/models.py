@@ -53,6 +53,16 @@ class Quotation(models.Model):
         "Data wyceny",
         default=datetime.date.today,
     )
+    labor_hour_cost = models.DecimalField(
+        "Koszt roboczogodziny (PLN/rbh)",
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=False,
+        validators=[
+            MinValueValidator(Decimal("0.00")),
+        ],
+    )
 
     class Meta:
         verbose_name = "Wycena"
@@ -94,8 +104,24 @@ class QuotationItem(models.Model):
         "Godziny wpisane ręcznie",
         default=False,
     )
-    price = models.DecimalField("Końcowa cena opakowania", max_digits=12, decimal_places=2, default=Decimal("0.00"), validators=[MinValueValidator(Decimal("0.00"))])
+    price = models.DecimalField(
+        "Cena opakowania (PLN/szt.)",
+        max_digits=14,
+        decimal_places=4,
+        default=Decimal("0.0000"),
+        validators=[
+            MinValueValidator(Decimal("0.00")),
+        ],
+    )
+    process_manual = models.BooleanField(
+        "Stanowiska ustawione ręcznie",
+        default=False,
+    )
 
+    sheet_die_margin = models.BooleanField(
+        "Arkusz zawiera margines tygla",
+        default=False,
+    )
     class Meta:
         ordering = ["pk"]
         verbose_name = "Pozycja wyceny"
