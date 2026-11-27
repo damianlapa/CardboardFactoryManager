@@ -861,3 +861,48 @@
 .quotation-detail .qt-table tr[data-deleted] {
     display: none;
 }
+
+/* Zaakceptowana pozycja */
+
+.quotation-detail .qt-table tr[data-decision="ACCEPTED"] > td {
+    background: rgba(34, 197, 94, 0.12);
+}
+
+/* Odrzucona pozycja */
+
+.quotation-detail .qt-table tr[data-decision="REJECTED"] > td {
+    background: rgba(239, 68, 68, 0.12);
+}
+
+/* Wyraźniejsze oznaczenie przy lewej krawędzi */
+
+.quotation-detail .qt-table tr[data-decision="ACCEPTED"] > td:first-child {
+    box-shadow: inset 3px 0 #22c55e;
+}
+
+.quotation-detail .qt-table tr[data-decision="REJECTED"] > td:first-child {
+    box-shadow: inset 3px 0 #ef4444;
+}
+
+.quotation-detail .qt-item-menu-panel {
+    min-width: 185px;
+}
+
+.quotation-detail [data-item-decision="ACCEPTED"] {
+    color: #16a34a;
+}
+
+.quotation-detail [data-item-decision="REJECTED"] {
+    color: var(--app-danger);
+}
+
+.quotation-detail #extraCostsStatus {
+    color: var(--app-danger);
+    font-size: 12px;
+}
+
+/* Rozbudowane menu musi zmieścić się pod ostatnią pozycją. */
+
+.quotation-detail .qt-table-wrap {
+    padding-bottom: 250px;
+}

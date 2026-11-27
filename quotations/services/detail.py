@@ -7,6 +7,10 @@ from ..forms import QuotationItemFormSet
 from ..models import Quotation
 from .materials import material_label
 from ..quote_forms import QuotationLaborCostForm
+from ..quote_forms import (
+    QuotationLaborCostForm,
+    QuotationStatusForm,
+)
 
 def get_quotation(quotation_id):
     return get_object_or_404(
@@ -37,7 +41,7 @@ def get_item_formset(quotation, data=None):
     )
 
 
-def get_detail_context(quotation, formset, labor_hour_cost_form=None):
+def get_detail_context(quotation, formset, labor_hour_cost_form=None, status_form=None,):
     material_ids = []
 
     for form in formset:
@@ -77,6 +81,13 @@ def get_detail_context(quotation, formset, labor_hour_cost_form=None):
             },
         )
 
+    if status_form is None:
+        status_form = QuotationStatusForm(
+            initial={
+                "status": quotation.status,
+            },
+        )
+
     return {
         "quotation": quotation,
         "formset": formset,
@@ -86,4 +97,5 @@ def get_detail_context(quotation, formset, labor_hour_cost_form=None):
             .values("id", "name")
         ),
         "labor_hour_cost_form": labor_hour_cost_form,
+        "status_form": status_form,
     }

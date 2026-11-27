@@ -2,6 +2,9 @@ from decimal import Decimal
 
 from django import forms
 
+from .models import Quotation
+from .services.extra_costs import normalize_extra_costs
+
 
 class QuotationLaborCostForm(forms.Form):
     labor_hour_cost = forms.DecimalField(
@@ -15,3 +18,22 @@ class QuotationLaborCostForm(forms.Form):
             "aria-describedby": "id_labor_hour_cost_errors",
         }),
     )
+
+
+class QuotationStatusForm(forms.Form):
+    status = forms.ChoiceField(
+        label="Status wyceny",
+        choices=Quotation.Status.choices,
+    )
+
+
+class QuotationExtraCostsForm(forms.Form):
+    extra_costs = forms.JSONField(
+        required=False,
+        initial=list,
+    )
+
+    def clean_extra_costs(self):
+        return normalize_extra_costs(
+            self.cleaned_data.get("extra_costs")
+        )

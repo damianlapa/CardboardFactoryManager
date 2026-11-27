@@ -38,6 +38,12 @@ from .pricing_forms import PriceCalculationForm
 from .services.pricing import calculate_item_price
 from .services.material_pricing import resolve_material_rate
 
+from .quote_forms import (
+    QuotationLaborCostForm,
+    QuotationStatusForm,
+    QuotationExtraCostsForm,
+)
+
 
 class QuotationDashboardView(LoginRequiredMixin, View):
     login_url = "login"
@@ -76,7 +82,10 @@ class QuotationDetailView(LoginRequiredMixin, View):
         quotation = get_quotation(quotation_id)
 
         cost_form = QuotationLaborCostForm(request.POST)
+        status_form = QuotationStatusForm(request.POST)
+
         cost_valid = cost_form.is_valid()
+        status_valid = status_form.is_valid()
 
         quotation.labor_hour_cost = (
             cost_form.cleaned_data["labor_hour_cost"]
@@ -91,13 +100,14 @@ class QuotationDetailView(LoginRequiredMixin, View):
 
         items_valid = formset.is_valid()
 
-        if cost_valid and items_valid:
+        if cost_valid and status_valid and items_valid:
             save_quotation_with_items(
                 quotation=quotation,
                 formset=formset,
                 labor_hour_cost=(
                     cost_form.cleaned_data["labor_hour_cost"]
                 ),
+                status=status_form.cleaned_data["status"],
             )
 
             messages.success(request, "Zapisano wycenę.")
@@ -114,6 +124,7 @@ class QuotationDetailView(LoginRequiredMixin, View):
                 quotation,
                 formset,
                 labor_hour_cost_form=cost_form,
+                status_form=status_form,
             ),
         )
 
@@ -257,13 +268,21 @@ class QuotationPriceCalculationView(LoginRequiredMixin, View):
             quotation_date=quotation.date,
         )
 
-        if not form.is_valid():
-            material_errors = form.errors.get("material", [])
+        extra_form = QuotationExtraCostsForm(request.POST)
+
+        price_valid = form.is_valid()
+        extra_valid = extra_form.is_valid()
+
+        if not price_valid or not extra_valid:
+            errors = [
+                *form.errors.get("material", []),
+                *extra_form.errors.get("extra_costs", []),
+            ]
 
             return JsonResponse({
                 "ok": False,
                 "message": (
-                    " ".join(material_errors)
+                    " ".join(errors)
                     or "Sprawdź dane potrzebne do obliczenia ceny."
                 ),
             })
@@ -272,6 +291,10 @@ class QuotationPriceCalculationView(LoginRequiredMixin, View):
 
         material = data.pop("material")
         manual = data.pop("material_price_manual")
+
+        data["extra_costs"] = (
+            extra_form.cleaned_data["extra_costs"]
+        )
 
         try:
             source = resolve_material_rate(

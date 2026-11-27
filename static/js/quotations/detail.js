@@ -258,7 +258,7 @@
             row.querySelector('[data-work]').title = (
                 `Kalkulator godzin · wpisów: ${workValue(row).length}`
             );
-
+            updateItemState(row);
             updateHoursState(row);
             updatePrintBadge(row);
             updateMaterialPriceMode(row);
@@ -409,7 +409,7 @@ function duplicateItem(source) {
     ) {
         anchor = source.nextElementSibling;
     }
-
+    field(row, 'decision').value = 'PENDING';
     anchor.after(row);
 
     syncItemForms();
@@ -1567,6 +1567,8 @@ document.addEventListener('keydown', event => {
             )?.value ?? '',
 
             print_colors: field(row, 'print_colors').value,
+
+            extra_costs: field(row, 'extra_costs').value || '[]',
         };
 
         const incomplete = Object.entries(values).some(
@@ -1574,6 +1576,7 @@ document.addEventListener('keydown', event => {
                 ![
                     'print_colors',
                     'material_price_manual',
+                    'extra_costs',
                 ].includes(name)
                 && (
                     name !== 'material_price'
@@ -1698,10 +1701,11 @@ document.addEventListener('keydown', event => {
             output.value = data.unit_price;
 
             output.title = (
-                `Cały nakład — materiał: ${data.material_total} PLN; `
-                + `praca: ${data.labor_total} PLN; `
-                + `farba: ${data.ink_total} PLN (${data.ink_kg} kg).`
-            );
+    `Cały nakład — materiał: ${data.material_total} PLN; `
+    + `praca: ${data.labor_total} PLN; `
+    + `farba: ${data.ink_total} PLN (${data.ink_kg} kg); `
+    + `dodatkowe koszty: ${data.extra_total} PLN.`
+);
 
             say(row, '[data-price-status]', '');
 
@@ -1924,6 +1928,171 @@ document.addEventListener('keydown', event => {
         event.preventDefault();
         event.returnValue = '';
     });
+
+    function updateItemState(row) {
+    row.dataset.decision = (
+        field(row, 'decision').value || 'PENDING'
+    );
+
+    const costs = jsonList(row, 'extra_costs');
+    const count = row.querySelector('[data-extra-count]');
+
+    if (count) {
+        count.textContent = costs.length
+            ? ` (${costs.length})`
+            : '';
+    }
+}
+
+const extraModal = byId('extraCostsModal');
+const extraRows = byId('extraCostsRows');
+
+let activeExtraRow = null;
+
+extraModal.querySelectorAll('[data-close]').forEach(button => {
+    button.addEventListener(
+        'click',
+        () => extraModal.close()
+    );
+});
+
+function addExtraCost(entry = {}) {
+    const row = document.createElement('tr');
+
+    const name = document.createElement('input');
+
+    Object.assign(name, {
+        type: 'text',
+        required: true,
+        maxLength: 255,
+        placeholder: 'Np. transport, wykrojnik',
+        value: entry.name ?? '',
+    });
+
+    name.dataset.extraName = '';
+    name.setAttribute('aria-label', 'Nazwa kosztu');
+
+    const amount = document.createElement('input');
+
+    Object.assign(amount, {
+        type: 'number',
+        required: true,
+        min: '0',
+        max: '9999999999.99',
+        step: '0.01',
+        value: entry.amount ?? '0.00',
+    });
+
+    amount.dataset.extraAmount = '';
+
+    amount.setAttribute(
+        'aria-label',
+        'Kwota za cały nakład w PLN'
+    );
+
+    const remove = document.createElement('button');
+
+    Object.assign(remove, {
+        type: 'button',
+        className: 'qt-remove',
+        textContent: '×',
+    });
+
+    remove.setAttribute('aria-label', 'Usuń koszt');
+
+    remove.addEventListener('click', () => row.remove());
+
+    [name, amount, remove].forEach(control => {
+        row.insertCell().append(control);
+    });
+
+    extraRows.append(row);
+}
+
+byId('addExtraCost').addEventListener(
+    'click',
+    () => addExtraCost()
+);
+
+rows.addEventListener('click', event => {
+    const row = event.target.closest('[data-item]');
+
+    if (!row || row.dataset.deleted) return;
+
+    const decision = event.target.closest(
+        '[data-item-decision]'
+    );
+
+    if (decision) {
+        field(row, 'decision').value = (
+            decision.dataset.itemDecision
+        );
+
+        updateItemState(row);
+        closeItemMenus();
+        markDirty();
+
+        return;
+    }
+
+    if (event.target.closest('[data-extra-costs]')) {
+        activeExtraRow = row;
+
+        extraRows.replaceChildren();
+
+        jsonList(row, 'extra_costs').forEach(addExtraCost);
+
+        byId('extraCostsStatus').textContent = '';
+
+        closeItemMenus();
+        extraModal.showModal();
+    }
+});
+
+byId('extraCostsEditor').addEventListener('submit', event => {
+    event.preventDefault();
+
+    if (
+        !event.currentTarget.reportValidity()
+        || !activeExtraRow?.isConnected
+        || activeExtraRow.dataset.deleted
+    ) {
+        return;
+    }
+
+    const costs = [...extraRows.rows].map(row => ({
+        name: row.querySelector(
+            '[data-extra-name]'
+        ).value.trim(),
+
+        amount: row.querySelector(
+            '[data-extra-amount]'
+        ).value,
+    }));
+
+    if (
+        costs.length > 100
+        || costs.some(cost => !cost.name)
+    ) {
+        byId('extraCostsStatus').textContent = (
+            costs.length > 100
+                ? 'Maksymalnie 100 dodatkowych kosztów.'
+                : 'Uzupełnij nazwę każdego kosztu.'
+        );
+
+        return;
+    }
+
+    field(activeExtraRow, 'extra_costs').value = (
+        JSON.stringify(costs)
+    );
+
+    updateItemState(activeExtraRow);
+    scheduleFinalPrice(activeExtraRow);
+    markDirty();
+
+    extraModal.close();
+});
 
     // Uruchomienie
 

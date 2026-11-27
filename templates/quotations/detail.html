@@ -52,6 +52,17 @@
     <span class="qt-hint">
         Stawka przypisana do tej wyceny.
     </span>
+            <div class="qt-rate-field">
+    <label for="{{ status_form.status.id_for_label }}">
+        Status wyceny
+    </label>
+
+    {{ status_form.status }}
+
+    <div class="qt-rate-error">
+        {{ status_form.status.errors }}
+    </div>
+</div>
 </div>
         <div class="app-card__header"><h2 class="app-card__title">Pozycje wyceny</h2><span class="qt-hint">Zmiany w tabeli i modalach zapiszesz przyciskiem poniżej.</span></div>
         {% if formset.non_form_errors %}<div class="qt-error" role="alert">{{ formset.non_form_errors }}</div>{% endif %}
@@ -223,6 +234,67 @@
         Zapis do bazy następuje po kliknięciu
         „Zapisz pozycje”.
     </p>
+</dialog>
+    <dialog
+    id="extraCostsModal"
+    class="qt-modal"
+    aria-labelledby="extraCostsTitle"
+>
+    <header>
+        <h2 id="extraCostsTitle">Dodatkowe koszty pozycji</h2>
+
+        <button type="button" data-close aria-label="Zamknij">
+            ×
+        </button>
+    </header>
+
+    <form id="extraCostsEditor">
+        <p class="qt-hint">
+            Kwoty dotyczą całego nakładu tej pozycji.
+            Ich suma zostanie uwzględniona w cenie opakowania.
+        </p>
+
+        <div class="qt-work-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Nazwa kosztu</th>
+                        <th scope="col">Kwota (PLN)</th>
+                        <th scope="col"></th>
+                    </tr>
+                </thead>
+
+                <tbody id="extraCostsRows"></tbody>
+            </table>
+        </div>
+
+        <p id="extraCostsStatus" role="status"></p>
+
+        <button
+            type="button"
+            class="app-btn app-btn-secondary"
+            id="addExtraCost"
+        >
+            + Dodaj koszt
+        </button>
+
+        <footer>
+            <button
+                type="button"
+                class="app-btn app-btn-secondary"
+                data-close
+            >
+                Anuluj
+            </button>
+
+            <button
+                type="submit"
+                class="app-btn app-btn-primary"
+            >
+                Zastosuj do pozycji
+            </button>
+        </footer>
+    </form>
 </dialog>
 </div>
 {% endblock %}

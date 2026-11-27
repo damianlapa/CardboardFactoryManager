@@ -69,12 +69,17 @@ def save_quotation_with_items(
     quotation,
     formset,
     labor_hour_cost,
+    status,
 ):
     quotation.labor_hour_cost = labor_hour_cost
+    quotation.status = status
     quotation.full_clean()
 
     quotation.save(
-        update_fields=["labor_hour_cost"],
+        update_fields=[
+            "labor_hour_cost",
+            "status",
+        ],
     )
 
     save_quotation_items(formset)

@@ -43,6 +43,18 @@ class FefcoType(models.Model):
 
 
 class Quotation(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "DRAFT", "Robocza"
+        REVIEW = "REVIEW", "Do sprawdzenia"
+        ACCEPTED = "ACCEPTED", "Zaakceptowana"
+        SENT = "SENT", "Wysłana"
+
+    status = models.CharField(
+        "Status wyceny",
+        max_length=16,
+        choices=Status.choices,
+        default=Status.DRAFT,
+    )
     customer = models.ForeignKey(
         QuotationCustomer,
         on_delete=models.PROTECT,
@@ -74,6 +86,23 @@ class Quotation(models.Model):
 
 
 class QuotationItem(models.Model):
+    class Decision(models.TextChoices):
+        PENDING = "PENDING", "Bez decyzji"
+        ACCEPTED = "ACCEPTED", "Zaakceptowana"
+        REJECTED = "REJECTED", "Odrzucona"
+
+    decision = models.CharField(
+        "Decyzja",
+        max_length=16,
+        choices=Decision.choices,
+        default=Decision.PENDING,
+    )
+
+    extra_costs = models.JSONField(
+        "Dodatkowe koszty",
+        default=list,
+        blank=True,
+    )
     quotation = models.ForeignKey("Quotation", on_delete=models.CASCADE, related_name="items", verbose_name="Wycena")
     packaging_type = models.ForeignKey("FefcoType", on_delete=models.PROTECT, related_name="quotation_items", verbose_name="Typ FEFCO")
     width = models.PositiveIntegerField("W (mm)")

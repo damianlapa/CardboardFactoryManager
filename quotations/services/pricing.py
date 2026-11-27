@@ -2,6 +2,8 @@ from decimal import Decimal, ROUND_HALF_UP, localcontext
 
 from django.core.exceptions import ValidationError
 
+from .extra_costs import normalize_extra_costs
+
 
 INK_PRICE_PER_KG = Decimal("10.00")
 INK_WASTE_KG = Decimal("1.00")
@@ -28,7 +30,9 @@ def calculate_item_price(
     labor_hours,
     labor_hour_cost,
     print_colors,
+    extra_costs=None,
 ):
+    extra_costs = normalize_extra_costs(extra_costs)
     if labor_hour_cost is None:
         raise ValidationError(
             "Uzupełnij koszt roboczogodziny wyceny."
@@ -123,10 +127,19 @@ def calculate_item_price(
 
         ink_total = ink_kg * INK_PRICE_PER_KG
 
+        extra_total = sum(
+            (
+                Decimal(entry["amount"])
+                for entry in extra_costs
+            ),
+            Decimal("0.00"),
+        )
+
         total = (
-            material_total
-            + labor_total
-            + ink_total
+                material_total
+                + labor_total
+                + ink_total
+                + extra_total
         )
 
         unit_price = (total / q).quantize(
@@ -167,5 +180,8 @@ def calculate_item_price(
             ),
             "total_cost": format_value(
                 total, "0.01"
+            ),
+            "extra_total": format_value(
+                extra_total, "0.01"
             ),
         }

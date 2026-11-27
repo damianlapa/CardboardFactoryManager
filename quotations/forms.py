@@ -16,6 +16,7 @@ from .services.material_pricing import (
     available_materials,
     resolve_material_rate,
 )
+from .services.extra_costs import normalize_extra_costs
 
 
 class QuotationCreateForm(QuotationLaborCostForm):
@@ -103,6 +104,8 @@ class QuotationItemForm(forms.ModelForm):
             "process_manual",
             "sheet_die_margin",
             "material_price_manual",
+            "decision",
+            "extra_costs",
         )
 
         widgets = {
@@ -111,6 +114,8 @@ class QuotationItemForm(forms.ModelForm):
             "process_manual": forms.HiddenInput,
             "sheet_die_margin": forms.HiddenInput,
             "material_price_manual": forms.HiddenInput,
+            "decision": forms.HiddenInput,
+            "extra_costs": forms.HiddenInput,
         }
 
     def __init__(self, *args, **kwargs):
@@ -172,6 +177,17 @@ class QuotationItemForm(forms.ModelForm):
 
         self.fields["hours"].widget.attrs["aria-label"] = (
             "Łączne roboczogodziny"
+        )
+
+    def clean_extra_costs(self):
+        if self.add_prefix("extra_costs") not in self.data:
+            raise ValidationError(
+                "Brak danych dodatkowych kosztów. "
+                "Odśwież formularz."
+            )
+
+        return normalize_extra_costs(
+            self.cleaned_data.get("extra_costs")
         )
 
     def clean(self):
@@ -238,6 +254,23 @@ class QuotationItemForm(forms.ModelForm):
 
             data["hours"] = hours
 
+        source = resolve_material_rate(
+            material=data["material"],
+            quotation_date=self.quotation.date,
+            quantity=data["quantity"],
+            products_per_sheet=data["products_per_sheet"],
+            sheet_width=data["sheet_width"],
+            sheet_length=data["sheet_length"],
+            manual=data.get("material_price_manual", False),
+            manual_price=data.get("material_price"),
+        )
+
+        self.auto_process_changed |= (
+                source["price"] != self.instance.material_price
+        )
+
+        data["material_price"] = source["price"]
+
         pricing = calculate_item_price(
             quantity=data["quantity"],
             products_per_sheet=data["products_per_sheet"],
@@ -251,7 +284,18 @@ class QuotationItemForm(forms.ModelForm):
                 else None
             ),
             print_colors=data["print_colors"],
+            extra_costs=data["extra_costs"],
         )
+
+        price = Decimal(pricing["unit_price"])
+
+        self.auto_process_changed |= (
+                price != self.instance.price
+        )
+
+        data["price"] = price
+
+        return data
 
         price = Decimal(pricing["unit_price"])
 
