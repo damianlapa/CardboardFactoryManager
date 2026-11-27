@@ -392,3 +392,472 @@
 .quotation-detail .qt-rate-error p {
     margin: 0;
 }
+
+/* Zwarty układ pozycji wyceny — 14 kolumn */
+
+.quotation-detail .qt-table-wrap {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.quotation-detail .qt-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+}
+
+/* Szerokości razem: 100% */
+
+.quotation-detail .qt-table thead th:nth-child(1) {
+    width: 3%; /* Lp. */
+}
+
+.quotation-detail .qt-table thead th:nth-child(2) {
+    width: 5%; /* FEFCO */
+}
+
+.quotation-detail .qt-table thead th:nth-child(3) {
+    width: 3%; /* Nadruk */
+}
+
+.quotation-detail .qt-table thead th:nth-child(4),
+.quotation-detail .qt-table thead th:nth-child(5),
+.quotation-detail .qt-table thead th:nth-child(6) {
+    width: 4%; /* L, W, H */
+}
+
+.quotation-detail .qt-table thead th:nth-child(7) {
+    width: 6%; /* Ilość */
+}
+
+.quotation-detail .qt-table thead th:nth-child(8) {
+    width: 15%; /* Materiał */
+}
+
+.quotation-detail .qt-table thead th:nth-child(9) {
+    width: 10%; /* Cena materiału + odświeżenie */
+}
+
+.quotation-detail .qt-table thead th:nth-child(10) {
+    width: 4%; /* Produkty z arkusza */
+}
+
+.quotation-detail .qt-table thead th:nth-child(11) {
+    width: 12%; /* Wymiar arkusza */
+}
+
+.quotation-detail .qt-table thead th:nth-child(12) {
+    width: 6%; /* Cena arkusza */
+}
+
+.quotation-detail .qt-table thead th:nth-child(13) {
+    width: 15%; /* Godziny + kalkulator + Auto */
+}
+
+.quotation-detail .qt-table thead th:nth-child(14) {
+    width: 9%; /* Cena opakowania */
+}
+
+.quotation-detail .qt-table th,
+.quotation-detail .qt-table td {
+    box-sizing: border-box;
+    padding: 7px 3px;
+    vertical-align: middle;
+}
+
+.quotation-detail .qt-table thead th {
+    font-size: 9px;
+    line-height: 1.3;
+    font-weight: 650;
+    letter-spacing: 0;
+    text-align: center;
+    overflow-wrap: normal;
+}
+
+.quotation-detail .qt-table tbody tr[data-item] > td {
+    position: relative;
+    white-space: nowrap;
+    overflow-wrap: normal;
+}
+
+/* Pola */
+
+.quotation-detail .qt-table input:not([type="hidden"]),
+.quotation-detail .qt-table select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 34px;
+    min-height: 34px;
+    margin: 0;
+    padding: 5px 3px;
+
+    font-size: 11px;
+    line-height: normal;
+    font-variant-numeric: tabular-nums;
+}
+
+.quotation-detail .qt-table input[type="number"] {
+    text-align: right;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.quotation-detail .qt-table input[type="number"]::-webkit-inner-spin-button,
+.quotation-detail .qt-table input[type="number"]::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+}
+
+.quotation-detail .qt-table select {
+    padding-left: 2px;
+    padding-right: 0;
+}
+
+.quotation-detail .qt-table input[name$="-products_per_sheet"] {
+    padding-inline: 2px;
+    text-align: center;
+}
+
+/* Numer i usuwanie obok siebie */
+
+.quotation-detail .qt-row-number {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    height: 34px;
+    font-size: 10px;
+}
+
+.quotation-detail .qt-row-number .qt-remove {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 0 2px;
+    font-size: 17px;
+    line-height: 1;
+}
+
+/* Materiał w jednej linii */
+
+.quotation-detail .qt-table .qt-cell-button {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 34px;
+    min-height: 34px;
+    margin: 0;
+    padding: 5px 6px;
+
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+
+    font-size: 11px;
+    line-height: normal;
+}
+
+/* Cena materiału i odświeżenie */
+
+.quotation-detail .qt-material-price-control {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 26px;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+}
+
+/* Godziny, kalkulator i Auto */
+
+.quotation-detail .qt-hours-control {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 26px 34px;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+}
+
+.quotation-detail .qt-hours-calculator,
+.quotation-detail .qt-process-auto,
+.quotation-detail .qt-material-price-auto {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    min-width: 0;
+    height: 34px;
+    min-height: 34px;
+    margin: 0;
+    padding: 0;
+
+    border: 1px solid var(--app-border-strong);
+    border-radius: var(--app-radius-sm);
+
+    background: var(--app-primary-soft);
+    color: var(--app-primary);
+
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.quotation-detail .qt-process-auto {
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.quotation-detail .qt-hours-calculator:hover,
+.quotation-detail .qt-process-auto:hover,
+.quotation-detail .qt-material-price-auto:hover {
+    border-color: var(--app-primary);
+}
+
+/* Arkusz */
+
+.quotation-detail .qt-sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 8px minmax(0, 1fr);
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+}
+
+.quotation-detail .qt-sheet > span {
+    text-align: center;
+    color: var(--app-text-secondary);
+    font-size: 10px;
+}
+
+/* Cena arkusza: krótkie pole, bez zmiany zapisanej wartości */
+
+.quotation-detail .qt-table .qt-calculated-price {
+    padding-inline: 3px;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+}
+
+/* Nadruk */
+
+.quotation-detail .qt-print-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    height: 34px;
+    min-height: 34px;
+    margin: 0;
+    padding: 0;
+
+    font-size: 11px;
+}
+
+/*
+ * Komunikaty nie zwiększają wysokości wiersza.
+ * Są widoczne po najechaniu na komórkę lub wejściu w jej pole.
+ */
+
+.quotation-detail .qt-table tr[data-item] > td > :is(
+    .qt-process-status,
+    .qt-sheet-status,
+    .qt-hours-note
+) {
+    position: absolute;
+    top: calc(100% - 2px);
+    left: 3px;
+    z-index: 5;
+
+    box-sizing: border-box;
+    display: block;
+    width: max-content;
+    max-width: min(300px, calc(100vw - 40px));
+    margin: 0;
+    padding: 7px 9px;
+
+    border: 1px solid var(--app-border-strong);
+    border-radius: var(--app-radius-sm);
+    background: var(--app-surface);
+    color: var(--app-text-secondary);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 10%);
+
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 10px;
+    line-height: 1.4;
+
+    opacity: 0;
+    pointer-events: none;
+}
+
+.quotation-detail .qt-table tr[data-item] > td:hover > :is(
+    .qt-process-status,
+    .qt-sheet-status,
+    .qt-hours-note
+),
+.quotation-detail .qt-table tr[data-item] > td:focus-within > :is(
+    .qt-process-status,
+    .qt-sheet-status,
+    .qt-hours-note
+) {
+    opacity: 1;
+}
+
+/* Przy prawej krawędzi dymek rozwija się w lewo */
+
+.quotation-detail .qt-table tr[data-item] > td:nth-last-child(-n+2) > :is(
+    .qt-process-status,
+    .qt-sheet-status,
+    .qt-hours-note
+) {
+    right: 3px;
+    left: auto;
+}
+
+/* Informacja o ręcznych godzinach obok opisu procesu */
+
+.quotation-detail .qt-table tr[data-item] > td > .qt-hours-note {
+    top: auto;
+    bottom: calc(100% - 2px);
+    color: var(--app-warning);
+}
+
+.quotation-detail .qt-table tr[data-item] > td > :is(
+    .qt-process-status,
+    .qt-sheet-status
+):empty,
+.quotation-detail .qt-table tr[data-item] > td > .qt-hours-note[hidden] {
+    display: none;
+}
+
+/* Wizualne oznaczenie ręcznej ceny */
+
+.quotation-detail .qt-material-price-control.is-manual input {
+    border-color: var(--app-warning);
+}
+
+/* Błędy formularza pozostają w pełni widoczne */
+
+.quotation-detail .qt-row-errors td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.quotation-detail .qt-table-wrap {
+    padding-bottom: 90px;
+}
+
+/* Miejsce na nową kolumnę — suma nadal wynosi 100%. */
+
+.quotation-detail .qt-table thead th:nth-child(8) {
+    width: 13%;
+}
+
+.quotation-detail .qt-table thead th:nth-child(15) {
+    width: 2%;
+}
+
+.quotation-detail .qt-actions-cell {
+    position: relative;
+    padding-inline: 0;
+    text-align: center;
+}
+
+.quotation-detail .qt-item-menu {
+    position: relative;
+}
+
+.quotation-detail .qt-item-menu summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    height: 34px;
+    padding: 0;
+
+    border-radius: var(--app-radius-sm);
+
+    color: var(--app-text-secondary);
+    font-size: 21px;
+    line-height: 1;
+    list-style: none;
+    cursor: pointer;
+}
+
+.quotation-detail .qt-item-menu summary::-webkit-details-marker {
+    display: none;
+}
+
+.quotation-detail .qt-item-menu summary:hover,
+.quotation-detail .qt-item-menu[open] summary {
+    background: var(--app-primary-soft);
+    color: var(--app-primary);
+}
+
+.quotation-detail .qt-item-menu summary:focus-visible {
+    outline: 2px solid var(--app-primary);
+    outline-offset: 1px;
+}
+
+.quotation-detail .qt-item-menu-panel {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    z-index: 20;
+
+    display: grid;
+    min-width: 135px;
+    padding: 5px;
+
+    border: 1px solid var(--app-border-strong);
+    border-radius: var(--app-radius-sm);
+
+    background: var(--app-surface);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 12%);
+}
+
+.quotation-detail .qt-item-menu:not([open]) .qt-item-menu-panel {
+    display: none;
+}
+
+.quotation-detail .qt-item-menu-panel button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    width: 100%;
+    min-height: 34px;
+    margin: 0;
+    padding: 8px 10px;
+
+    border: 0;
+    border-radius: var(--app-radius-sm);
+
+    background: transparent;
+    color: var(--app-text);
+
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.quotation-detail .qt-item-menu-panel button:hover {
+    background: var(--app-primary-soft);
+    color: var(--app-primary);
+}
+
+.quotation-detail .qt-item-menu-panel .qt-item-delete {
+    color: var(--app-danger);
+}
+
+.quotation-detail .qt-table tr[data-deleted] {
+    display: none;
+}

@@ -36,6 +36,7 @@ from .services.items import save_quotation_with_items
 
 from .pricing_forms import PriceCalculationForm
 from .services.pricing import calculate_item_price
+from .services.material_pricing import resolve_material_rate
 
 
 class QuotationDashboardView(LoginRequiredMixin, View):
@@ -120,8 +121,15 @@ class QuotationDetailView(LoginRequiredMixin, View):
 class QuotationMaterialSearchView(LoginRequiredMixin, View):
     login_url = "login"
 
-    def get(self, request):
-        return JsonResponse(search_materials(request.GET))
+    def get(self, request, quotation_id):
+        quotation = get_quotation(quotation_id)
+
+        return JsonResponse(
+            search_materials(
+                request.GET,
+                quotation_date=quotation.date,
+            )
+        )
 
 
 class QuotationSettingsView(LoginRequiredMixin, View):
@@ -241,22 +249,45 @@ class QuotationAutoProcessView(LoginRequiredMixin, View):
 class QuotationPriceCalculationView(LoginRequiredMixin, View):
     login_url = "login"
 
-    def post(self, request):
-        form = PriceCalculationForm(request.POST)
+    def post(self, request, quotation_id):
+        quotation = get_quotation(quotation_id)
+
+        form = PriceCalculationForm(
+            request.POST,
+            quotation_date=quotation.date,
+        )
 
         if not form.is_valid():
+            material_errors = form.errors.get("material", [])
+
             return JsonResponse({
                 "ok": False,
                 "message": (
-                    "Sprawdź ilość, format, cenę materiału, "
-                    "roboczogodziny, stawkę i kolory."
+                    " ".join(material_errors)
+                    or "Sprawdź dane potrzebne do obliczenia ceny."
                 ),
             })
 
+        data = dict(form.cleaned_data)
+
+        material = data.pop("material")
+        manual = data.pop("material_price_manual")
+
         try:
-            result = calculate_item_price(
-                **form.cleaned_data
+            source = resolve_material_rate(
+                material=material,
+                quotation_date=quotation.date,
+                quantity=data["quantity"],
+                products_per_sheet=data["products_per_sheet"],
+                sheet_width=data["sheet_width"],
+                sheet_length=data["sheet_length"],
+                manual=manual,
+                manual_price=data.get("material_price"),
             )
+
+            data["material_price"] = source["price"]
+
+            result = calculate_item_price(**data)
 
         except ValidationError as exc:
             return JsonResponse({
@@ -267,4 +298,7 @@ class QuotationPriceCalculationView(LoginRequiredMixin, View):
         return JsonResponse({
             "ok": True,
             **result,
+            "material_price": format(source["price"], ".2f"),
+            "material_area_m2": format(source["area_m2"], "f"),
+            "material_tier": source["tier_label"],
         })

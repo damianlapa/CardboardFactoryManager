@@ -12,6 +12,11 @@ from decimal import Decimal
 from .quote_forms import QuotationLaborCostForm
 from .services.create import get_default_labor_hour_cost
 from .services.pricing import calculate_item_price
+from .services.material_pricing import (
+    available_materials,
+    resolve_material_rate,
+)
+
 
 class QuotationCreateForm(QuotationLaborCostForm):
     customer = forms.ModelChoiceField(
@@ -97,6 +102,7 @@ class QuotationItemForm(forms.ModelForm):
             "price",
             "process_manual",
             "sheet_die_margin",
+            "material_price_manual",
         )
 
         widgets = {
@@ -104,6 +110,7 @@ class QuotationItemForm(forms.ModelForm):
             "hours_manual": forms.HiddenInput,
             "process_manual": forms.HiddenInput,
             "sheet_die_margin": forms.HiddenInput,
+            "material_price_manual": forms.HiddenInput,
         }
 
     def __init__(self, *args, **kwargs):
@@ -111,6 +118,16 @@ class QuotationItemForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if self.quotation is None and self.instance.quotation_id:
             self.quotation = self.instance.quotation
+        self.fields["material_price"].required = False
+
+        if self.quotation is not None:
+            self.fields["material"].queryset = available_materials(
+                self.quotation.date
+            )
+
+            self.fields["material"].error_messages["invalid_choice"] = (
+                "Materiał nie jest dostępny w dacie tej wyceny."
+            )
         self.fields["packaging_type"].queryset = self.fields["packaging_type"].queryset.order_by("code")
         self.fields["packaging_type"].empty_label = "— FEFCO —"
         if self.instance.pk:
@@ -161,6 +178,9 @@ class QuotationItemForm(forms.ModelForm):
         data = super().clean()
 
         self.auto_process_changed = False
+
+        if data.get("DELETE"):
+            return data
 
         if self.errors:
             return data
@@ -241,6 +261,23 @@ class QuotationItemForm(forms.ModelForm):
 
         data["price"] = price
 
+        source = resolve_material_rate(
+            material=data["material"],
+            quotation_date=self.quotation.date,
+            quantity=data["quantity"],
+            products_per_sheet=data["products_per_sheet"],
+            sheet_width=data["sheet_width"],
+            sheet_length=data["sheet_length"],
+            manual=data.get("material_price_manual", False),
+            manual_price=data.get("material_price"),
+        )
+
+        self.auto_process_changed |= (
+            source["price"] != self.instance.material_price
+        )
+
+        data["material_price"] = source["price"]
+
         return data
 
 
@@ -311,6 +348,8 @@ class QuotationItemForm(forms.ModelForm):
 
 
 class BaseQuotationItemFormSet(BaseInlineFormSet):
+    ordering_widget = forms.HiddenInput
+    deletion_widget = forms.HiddenInput
     def clean(self):
         super().clean()
         seen = set()
@@ -323,8 +362,13 @@ class BaseQuotationItemFormSet(BaseInlineFormSet):
 
 
 QuotationItemFormSet = inlineformset_factory(
-    Quotation, QuotationItem, form=QuotationItemForm,
-    formset=BaseQuotationItemFormSet, extra=0, can_delete=False,
+    Quotation,
+    QuotationItem,
+    form=QuotationItemForm,
+    formset=BaseQuotationItemFormSet,
+    extra=0,
+    can_delete=True,
+    can_order=True,
 )
 
 

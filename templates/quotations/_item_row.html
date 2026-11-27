@@ -1,104 +1,202 @@
 <tr data-item>
-    <td class="qt-lp">{{ form.id }}{{ form.quotation }}<span data-number></span>{% if not form.instance.pk %}<button type="button" class="qt-remove" data-remove aria-label="Usuń niezapisaną pozycję">×</button>{% endif %}</td>
-    <td>{{ form.packaging_type }}</td>
-    <td>
-    {{ form.print_colors }}
+    <td class="qt-lp">
+    {{ form.id }}
+    {{ form.quotation }}
+    {{ form.ORDER }}
+    {{ form.DELETE }}
 
-    <button
-        type="button"
-        class="qt-print-button"
-        data-print
-        title="Kolory nadruku"
-        aria-label="Otwórz kolory nadruku"
-    >
-        <span data-print-count>0</span>
-    </button>
-    </td>
-    <td>{{ form.length }}</td><td>{{ form.width }}</td><td>{{ form.height }}</td><td>{{ form.quantity }}</td>
-    <td>{{ form.material }}<button type="button" class="qt-cell-button" data-material>{{ form.material_label|default:"Wybierz materiał" }}</button></td>
-    <td>{{ form.material_price }}</td>
-    <td>{{ form.products_per_sheet }}</td>
-    <td>
-    <div class="qt-sheet">
-
-        {{ form.sheet_length }}
-
-
-        <span aria-hidden="true">×</span>
-        {{ form.sheet_width }}
-        {{ form.sheet_die_margin }}
-    </div>
-
-    <small
-        class="qt-sheet-status"
-        data-sheet-status
-        role="status"
-    ></small>
-</td><td>
-    <input
-        type="text"
-        class="qt-calculated-price"
-        data-sheet-price
-        readonly
-        aria-label="Cena arkusza w PLN"
-        placeholder="—"
-    >
+    <span data-number></span>
 </td>
 
     <td>
-    {{ form.work_entries }}
-    {{ form.hours_manual }}
+        {{ form.packaging_type }}
+    </td>
 
-    <div class="qt-hours-control">
-        {{ form.hours }}
+    <td>
+        {{ form.print_colors }}
 
         <button
             type="button"
-            class="qt-hours-calculator"
-            data-work
-            aria-label="Otwórz kalkulator godzin"
-            title="Kalkulator godzin"
+            class="qt-print-button"
+            data-print
+            title="Kolory nadruku"
+            aria-label="Otwórz kolory nadruku"
         >
-            <i
-                class="fa-solid fa-calculator"
-                aria-hidden="true"
-            ></i>
+            <span data-print-count>0</span>
         </button>
-    </div>
+    </td>
 
-    <small
-        class="qt-hours-note"
-        data-hours-note
-        aria-live="polite"
-        hidden
-    >
-        Wpisano ręcznie
-    </small>
+    <td>{{ form.length }}</td>
+    <td>{{ form.width }}</td>
+    <td>{{ form.height }}</td>
+    <td>{{ form.quantity }}</td>
+
+    <td>
+        {{ form.material }}
+
+        <button
+            type="button"
+            class="qt-cell-button"
+            data-material
+        >
+            {{ form.material_label|default:"Wybierz materiał" }}
+        </button>
+    </td>
+
+    <td>
+        {{ form.material_price_manual }}
+
+        <div class="qt-material-price-control">
+            {{ form.material_price }}
+
+            <button
+                type="button"
+                class="qt-material-price-auto"
+                data-material-price-auto
+                title="Przywróć cenę z cennika"
+                aria-label="Przywróć automatyczną cenę materiału"
+            >
+                <i
+                    class="fa-solid fa-rotate"
+                    aria-hidden="true"
+                ></i>
+            </button>
+        </div>
+
+        <small
+            class="qt-process-status"
+            data-material-price-mode
+        ></small>
+    </td>
+
+    <td>
+        {{ form.products_per_sheet }}
+    </td>
+
+    <td>
+        <div class="qt-sheet">
+            {{ form.sheet_length }}
+
+            <span aria-hidden="true">×</span>
+
+            {{ form.sheet_width }}
+            {{ form.sheet_die_margin }}
+        </div>
+
+        <small
+            class="qt-sheet-status"
+            data-sheet-status
+            role="status"
+        ></small>
+    </td>
+
+    <td>
+        <input
+            type="text"
+            class="qt-calculated-price"
+            data-sheet-price
+            readonly
+            aria-label="Cena arkusza w PLN"
+            title="Cena arkusza — kliknij pole, aby odczytać pełną wartość"
+            placeholder="—"
+        >
+    </td>
+
+    <td>
+        {{ form.work_entries }}
+        {{ form.hours_manual }}
         {{ form.process_manual }}
 
-<button
-    type="button"
-    class="qt-process-auto"
-    data-auto-process
-    title="Dobierz stanowiska automatycznie"
->
-    Auto
-</button>
+        <div class="qt-hours-control">
+            {{ form.hours }}
 
-<small
-    class="qt-process-status"
-    data-process-status
-    role="status"
-></small>
-</td>
+            <button
+                type="button"
+                class="qt-hours-calculator"
+                data-work
+                aria-label="Otwórz kalkulator godzin"
+                title="Kalkulator godzin"
+            >
+                <i
+                    class="fa-solid fa-calculator"
+                    aria-hidden="true"
+                ></i>
+            </button>
+
+            <button
+                type="button"
+                class="qt-process-auto"
+                data-auto-process
+                title="Dobierz stanowiska automatycznie"
+            >
+                Auto
+            </button>
+        </div>
+
+        <small
+            class="qt-hours-note"
+            data-hours-note
+            aria-live="polite"
+            hidden
+        >
+            Wpisano ręcznie
+        </small>
+
+        <small
+            class="qt-process-status"
+            data-process-status
+            role="status"
+        ></small>
+    </td>
+
     <td>
-    {{ form.price }}
+        {{ form.price }}
 
-    <small
-        class="qt-process-status"
-        data-price-status
-        role="status"
-    ></small>
+        <small
+            class="qt-process-status"
+            data-price-status
+            role="status"
+        ></small>
+    </td>
+    <td class="qt-actions-cell">
+    <details class="qt-item-menu">
+        <summary
+            title="Opcje pozycji"
+            aria-label="Opcje pozycji"
+        >
+            ⋯
+        </summary>
+
+        <div class="qt-item-menu-panel">
+            <button type="button" data-duplicate>
+                <i
+                    class="fa-regular fa-copy"
+                    aria-hidden="true"
+                ></i>
+                Duplikuj
+            </button>
+
+            <button
+                type="button"
+                class="qt-item-delete"
+                data-remove
+            >
+                <i
+                    class="fa-regular fa-trash-can"
+                    aria-hidden="true"
+                ></i>
+                Usuń
+            </button>
+        </div>
+    </details>
 </td>
 </tr>
-{% if form.errors %}<tr class="qt-row-errors"><td colspan="14"><strong>Błędy pozycji:</strong>{{ form.errors }}</td></tr>{% endif %}
+
+{% if form.errors %}
+    <tr class="qt-row-errors">
+        <td colspan="15">
+            <strong>Błędy pozycji:</strong>
+            {{ form.errors }}
+        </td>
+    </tr>
+{% endif %}

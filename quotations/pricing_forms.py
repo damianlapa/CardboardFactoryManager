@@ -4,6 +4,10 @@ from django import forms
 
 from .forms import PrintColorForm
 
+from orders.models import CardboardPriceListItem
+
+from .services.material_pricing import available_materials
+
 
 class PriceCalculationForm(forms.Form):
     quantity = forms.IntegerField(
@@ -39,6 +43,32 @@ class PriceCalculationForm(forms.Form):
         decimal_places=2,
     )
     print_colors = forms.JSONField(required=False)
+    material = forms.ModelChoiceField(
+        queryset=CardboardPriceListItem.objects.none(),
+        error_messages={
+            "invalid_choice": (
+                "Materiał nie jest dostępny w dacie wyceny."
+            ),
+        },
+    )
+
+    material_price_manual = forms.BooleanField(
+        required=False,
+    )
+
+    def __init__(
+            self,
+            *args,
+            quotation_date,
+            **kwargs,
+    ):
+        super().__init__(*args, **kwargs)
+
+        self.fields["material"].queryset = available_materials(
+            quotation_date
+        )
+
+        self.fields["material_price"].required = False
 
     def clean_print_colors(self):
         colors = self.cleaned_data.get("print_colors")

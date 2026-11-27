@@ -1,7 +1,9 @@
 from django.db import transaction
-from ..models import QuotationWorkEntry
-from decimal import Decimal
-from ..models import QuotationPrintColor
+
+from ..models import (
+    QuotationPrintColor,
+    QuotationWorkEntry,
+)
 
 
 def sum_work_hours(entries):
@@ -12,23 +14,45 @@ def sum_work_hours(entries):
 
 @transaction.atomic
 def save_quotation_items(formset):
-    for form in formset.forms:
-        if not form.cleaned_data:
+    for form in formset.deleted_forms:
+        if form.instance.pk:
+            form.instance.delete()
+
+    for position, form in enumerate(
+        formset.ordered_forms,
+        start=1,
+    ):
+        item = form.instance
+
+        changed = (
+            form.has_changed()
+            or getattr(form, "auto_process_changed", False)
+        )
+
+        if not changed:
+            if item.position != position:
+                item.position = position
+                item.save(update_fields=["position"])
+
             continue
 
-        if (
-                not form.has_changed()
-                and not getattr(form, "auto_process_changed", False)
-        ):
-            continue
         item = form.save(commit=False)
         item.quotation = formset.instance
+        item.position = position
         item.save()
+
         item.work_entries.all().delete()
+
         QuotationWorkEntry.objects.bulk_create([
-            QuotationWorkEntry(item=item, work_station_id=entry["work_station"], employees=entry["employees"], hours=entry["hours"])
+            QuotationWorkEntry(
+                item=item,
+                work_station_id=entry["work_station"],
+                employees=entry["employees"],
+                hours=entry["hours"],
+            )
             for entry in form.cleaned_data["work_entries"]
         ])
+
         item.print_colors.all().delete()
 
         QuotationPrintColor.objects.bulk_create([

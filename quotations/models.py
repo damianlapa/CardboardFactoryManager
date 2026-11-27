@@ -122,6 +122,14 @@ class QuotationItem(models.Model):
         "Arkusz zawiera margines tygla",
         default=False,
     )
+    material_price_manual = models.BooleanField(
+        "Cena materiału wpisana ręcznie",
+        default=False,
+    )
+    position = models.PositiveIntegerField(
+        "Kolejność",
+        default=0,
+    )
     class Meta:
         ordering = ["pk"]
         verbose_name = "Pozycja wyceny"

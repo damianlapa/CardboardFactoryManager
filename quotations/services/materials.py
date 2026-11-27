@@ -3,6 +3,23 @@ from django.db.models import F, Min, Q
 from django.db.models.functions import Trim, Upper
 
 from orders.models import CardboardPriceListItem
+from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
+from django.db.models import (
+    F,
+    OuterRef,
+    Q,
+    Subquery,
+    Value,
+    DecimalField,
+)
+from django.db.models.functions import Trim, Upper
+
+from .material_pricing import (
+    available_materials,
+    applicable_tiers,
+)
+from .sheet_quantities import get_order_area
 
 
 def material_label(item):
@@ -18,7 +35,7 @@ def material_label(item):
     )
 
 
-def search_materials(params):
+def search_materials(params, *, quotation_date):
     search = params.get("search", "").strip()[:200]
     flute = params.get("flute", "").strip().upper()
     gsm = params.get("gsm", "").strip()
@@ -31,10 +48,7 @@ def search_materials(params):
     }
 
     if flute not in {"", "B", "C", "E", "EB", "BC"}:
-        return {
-            **empty,
-            "error": "Niepoprawna fala.",
-        }
+        return {**empty, "error": "Niepoprawna fala."}
 
     if gsm:
         try:
@@ -49,14 +63,7 @@ def search_materials(params):
                 "error": "Podaj poprawną gramaturę.",
             }
 
-    queryset = (
-        CardboardPriceListItem.objects
-        .select_related(
-            "cardboard",
-            "price_list__provider",
-        )
-        .prefetch_related("price_tiers")
-    )
+    queryset = available_materials(quotation_date)
 
     if search:
         queryset = queryset.filter(
@@ -66,14 +73,10 @@ def search_materials(params):
         )
 
     if flute:
-        queryset = (
-            queryset
-            .annotate(
-                flute_key=Upper(
-                    Trim("cardboard__flute")
-                )
-            )
-            .filter(flute_key=flute)
+        queryset = queryset.annotate(
+            flute_key=Upper(Trim("cardboard__flute")),
+        ).filter(
+            flute_key=flute,
         )
 
     if gsm:
@@ -81,18 +84,56 @@ def search_materials(params):
             cardboard__gsm__gte=gsm,
         )
 
-    queryset = (
-        queryset
-        .annotate(
-            lowest_price=Min(
-                "price_tiers__price_per_1000_m2"
+    try:
+        _, area = get_order_area(
+            *(
+                params.get(name, "")
+                for name in (
+                    "quantity",
+                    "products_per_sheet",
+                    "sheet_width",
+                    "sheet_length",
+                )
             )
         )
-        .order_by(
-            F("lowest_price").asc(nulls_last=True),
-            "-price_list__valid_from",
-            "pk",
+
+    except ValidationError:
+        area = None
+
+    if area is not None:
+        tiers = applicable_tiers(area).filter(
+            item_id=OuterRef("pk"),
         )
+
+        queryset = queryset.annotate(
+            selected_price=Subquery(
+                tiers.values("price_per_1000_m2")[:1]
+            ),
+            selected_min=Subquery(
+                tiers.values("min_area_m2")[:1]
+            ),
+            selected_max=Subquery(
+                tiers.values("max_area_m2")[:1]
+            ),
+        )
+
+    else:
+        number = DecimalField(
+            max_digits=12,
+            decimal_places=2,
+        )
+
+        queryset = queryset.annotate(
+            selected_price=Value(None, output_field=number),
+            selected_min=Value(None, output_field=number),
+            selected_max=Value(None, output_field=number),
+        )
+
+    queryset = queryset.order_by(
+        F("selected_price").asc(nulls_last=True),
+        "-price_list__valid_from",
+        "cardboard__index",
+        "pk",
     )
 
     page = Paginator(queryset, 30).get_page(
@@ -102,28 +143,11 @@ def search_materials(params):
     rows = []
 
     for item in page:
-        tier = min(
-            item.price_tiers.all(),
-            key=lambda entry: (
-                entry.price_per_1000_m2,
-                entry.min_area_m2,
-                entry.pk,
-            ),
-            default=None,
+        upper = (
+            item.selected_max
+            if item.selected_max is not None
+            else "∞"
         )
-
-        price_range = ""
-
-        if tier:
-            upper = (
-                tier.max_area_m2
-                if tier.max_area_m2 is not None
-                else "∞"
-            )
-
-            price_range = (
-                f"{tier.min_area_m2}–{upper} m²"
-            )
 
         rows.append({
             "id": item.pk,
@@ -140,11 +164,15 @@ def search_materials(params):
                 else ""
             ),
             "price_per_1000_m2": (
-                str(tier.price_per_1000_m2)
-                if tier
+                str(item.selected_price)
+                if item.selected_price is not None
                 else None
             ),
-            "price_range": price_range,
+            "price_range": (
+                f"{item.selected_min}–{upper} m²"
+                if item.selected_price is not None
+                else ""
+            ),
         })
 
     return {
@@ -152,4 +180,5 @@ def search_materials(params):
         "page": page.number,
         "pages": page.paginator.num_pages,
         "count": page.paginator.count,
+        "area_m2": str(area) if area is not None else None,
     }

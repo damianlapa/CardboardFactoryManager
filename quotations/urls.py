@@ -7,7 +7,11 @@ app_name = "quotations"
 urlpatterns = [
     path("", QuotationDashboardView.as_view(), name="dashboard"),
     path("new/", QuotationCreateView.as_view(), name="create"),
-    path("materials/", QuotationMaterialSearchView.as_view(), name="materials"),
+    path(
+        "<int:quotation_id>/materials/",
+        QuotationMaterialSearchView.as_view(),
+        name="materials",
+    ),
     path("<int:quotation_id>/", QuotationDetailView.as_view(), name="detail"),
 ]
 
@@ -36,7 +40,7 @@ urlpatterns += [
     ),
 
     path(
-        "calculate-price/",
+        "<int:quotation_id>/calculate-price/",
         QuotationPriceCalculationView.as_view(),
         name="calculate_price",
     ),
