@@ -4,7 +4,8 @@
 {% block page_title %}Wycena #{{ quotation.pk }}{% endblock %}
 {% block style %}<link rel="stylesheet" href="{% static 'css/quotations/detail.css' %}">{% endblock %}
 {% block content %}
-<div class="quotation-detail" id="quotationEditor" data-price-url="{% url 'quotations:calculate_price' quotation.pk %}" data-process-url="{% url 'quotations:calculate_process' %}" data-materials-url="{% url 'quotations:materials' quotation.pk %}" data-sheet-url="{% url 'quotations:calculate_sheet' %}">
+<div class="quotation-detail" id="quotationEditor" data-price-url="{% url 'quotations:calculate_price' quotation.pk %}"
+     data-process-url="{% url 'quotations:calculate_process' %}" data-materials-url="{% url 'quotations:materials' quotation.pk %}" data-sheet-url="{% url 'quotations:calculate_sheet' %}">
     <header class="qt-header">
         <div><a class="qt-back" href="{% url 'quotations:dashboard' %}">← Centrum wycen</a><h1 class="app-page-title">Wycena #{{ quotation.pk }}</h1><p class="qt-description">{{ quotation.customer.name }} · {{ quotation.date|date:"d.m.Y" }}</p></div>
         <div class="qt-header-actions">

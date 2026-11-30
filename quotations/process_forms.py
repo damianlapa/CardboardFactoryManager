@@ -9,6 +9,7 @@ from .models import (
 PROCESS_CHOICES = (
     ("ROTATION_NO_PRINT", "Rotacja — bez nadruku"),
     ("ROTATION_PRINT", "Rotacja — z nadrukiem"),
+    ("DIECUT_ROTATION", "Rotacja - wykrojnik"),
     ("SLOTTER", "Sloter"),
     ("DIECUT_SMALL", "Tygiel mały"),
     ("DIECUT_LARGE", "Tygiel duży"),
