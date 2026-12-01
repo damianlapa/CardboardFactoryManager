@@ -1594,7 +1594,8 @@ class DeliveriesStatistics(PermissionRequiredMixin, View):
             period_labels.append(self._period_label(k, group))
 
         total_amount = sum(values_by_period)
-        cel = 2_000_000
+        cel = 2_000_000 if not LocalSetting.objects.filter(name=f"Aim{datetime.datetime.today().year}") else\
+            int(LocalSetting.objects.filter(name=f"Aim{datetime.datetime.today().year}").first().value)
         ile = max(cel - total_amount, 0)
 
         year_days = 365 + calendar.isleap(today.year)

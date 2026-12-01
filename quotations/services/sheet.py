@@ -55,7 +55,7 @@ def calculate_sheet(params):
     sheet_length = 0
     halves = None
 
-    if code in ("0201", "0427"):
+    if code in ("0201", "0421", "0426", "0427", "0471"):
         flute = material.cardboard.flute.strip().upper()
 
         rule = QuotationSheetRule.objects.filter(
@@ -117,8 +117,7 @@ def calculate_sheet(params):
                 )
             )
 
-        elif code == "0427":
-            print("width", box_width, "length", box_length, "height", box_height, "w_allow", rule.width_allowance, "l_allow", rule.length_allowance)
+        elif code == "0421":
             sheet_width = (
                     Decimal(2) * box_width
                     + Decimal(3) * box_height
@@ -132,7 +131,31 @@ def calculate_sheet(params):
                     + rule.length_allowance
             )
 
-            print(sheet_length, sheet_width)
+            sheet_width = int(
+                sheet_width.to_integral_value(
+                    rounding=ROUND_CEILING,
+                )
+            )
+
+            sheet_length = int(
+                sheet_length.to_integral_value(
+                    rounding=ROUND_CEILING,
+                )
+            )
+
+        elif code == "0426":
+            sheet_width = (
+                    Decimal(2) * box_width
+                    + Decimal(4) * box_height
+                    + rule.width_allowance
+            )
+
+            # D — długość arkusza, wysokość ściany z klapami.
+            sheet_length = (
+                    Decimal(1) * box_length
+                    + Decimal(2) * box_height
+                    + rule.length_allowance
+            )
 
             sheet_width = int(
                 sheet_width.to_integral_value(
@@ -146,7 +169,59 @@ def calculate_sheet(params):
                 )
             )
 
-            print(sheet_length, sheet_width)
+        elif code == "0427":
+            sheet_width = (
+                    Decimal(2) * box_width
+                    + Decimal(2) * box_height
+                    + rule.width_allowance
+            )
+
+            # D — długość arkusza, wysokość ściany z klapami.
+            sheet_length = (
+                    Decimal(1) * box_length
+                    + Decimal(4) * box_height
+                    + rule.length_allowance
+            )
+
+            sheet_width = int(
+                sheet_width.to_integral_value(
+                    rounding=ROUND_CEILING,
+                )
+            )
+
+            sheet_length = int(
+                sheet_length.to_integral_value(
+                    rounding=ROUND_CEILING,
+                )
+            )
+
+        elif code == "0471":
+            sheet_width = (
+                    Decimal(2) * box_width
+                    + Decimal(1) * box_length
+                    + rule.width_allowance
+            )
+
+            # D — długość arkusza, wysokość ściany z klapami.
+            sheet_length = (
+                    Decimal(2) * box_width
+                    + Decimal(3) * box_height
+                    + rule.length_allowance
+            )
+
+            sheet_width = int(
+                sheet_width.to_integral_value(
+                    rounding=ROUND_CEILING,
+                )
+            )
+
+            sheet_length = int(
+                sheet_length.to_integral_value(
+                    rounding=ROUND_CEILING,
+                )
+            )
+
+            print(sheet_width, sheet_length)
 
     else:
         return {

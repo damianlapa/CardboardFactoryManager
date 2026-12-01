@@ -25,10 +25,10 @@ def plan_quotation_process(params):
 
     code = data["packaging_type"].code.strip().zfill(4)
 
-    if code not in ("0201", "0427"):
+    if code not in ("0201", "0421", "0426", "0427", "0471"):
         raise ValidationError(
             "Automatyczny dobór procesu jest obecnie "
-            "dostępny dla FEFCO 0201, 0427."
+            "dostępny dla FEFCO 0201, 0421, 0426, 0427, 0471."
         )
 
     length = data["length"]
@@ -228,7 +228,7 @@ def plan_quotation_process(params):
             ),
         }
 
-    elif code == "0427":
+    elif code in ("0421", "0426", "0427", "0471"):
         processes = []
 
         rotation_allowed = (
