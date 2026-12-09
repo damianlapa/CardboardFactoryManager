@@ -2205,8 +2205,15 @@ class ProductPackaging(models.Model):
         return f"Packaging: {self.product}"
 
     def order_info(self):
-        text = (f'Pakowane na paletę: {self.palette}\nSztuki w paczce: {self.qty_per_pack}\n'
-                f'Słupki: {self.columns}\nWartswy: {self.layers}\n{self.additional_info}')
+        if not self.additional_info:
+            text = (f'Ilość sztuk na palecie: {int(self.qty_per_pack)*int(self.columns)*int(self.layers)}\n'
+                    f'Pakowane na paletę: {self.palette}\nSztuki w paczce: {self.qty_per_pack}\n'
+                    f'Słupki: {self.columns}\nWartswy: {self.layers}\n{self.additional_info}')
+        else:
+            text = (f'{self.additional_info}\n\n'
+                    f'Ilość sztuk na palecie: {int(self.qty_per_pack) * int(self.columns) * int(self.layers)}\n'
+                    f'Pakowane na paletę: {self.palette}\tSztuki w paczce: {self.qty_per_pack}\t'
+                    f'Słupki: {self.columns}\tWartswy: {self.layers}')
         return text
 
 
