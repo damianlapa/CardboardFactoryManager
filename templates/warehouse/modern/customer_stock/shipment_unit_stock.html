@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spakowane towary i stan magazynu</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f5f7fa; color: #172332; font: 1rem/1.5 system-ui, sans-serif; }
+    main { max-width: 90rem; margin: auto; padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 4rem; }
+    h1 { margin: 1rem 0 .4rem; font-size: clamp(1.75rem, 4vw, 2.4rem); line-height: 1.15; }
+    h2 { margin: 0 0 .5rem; }
+    h3 { margin: 0 0 .6rem; }
+    p { margin: .4rem 0 .9rem; }
+    a { color: #134d8a; text-underline-offset: .15em; }
+    nav { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+    section { margin-top: 1.5rem; padding: 1.15rem; border: 1px solid #dce3eb; border-radius: .75rem; background: white; }
+    .customer { padding: .8rem 0; border-top: 1px solid #dce3eb; }
+    .muted { color: #4a5b6d; }
+    details { border: 1px solid #dce3eb; border-radius: .5rem; margin: .55rem 0; }
+    summary { cursor: pointer; padding: .7rem .85rem; background: #f5f7fa; border-radius: .5rem; }
+    summary strong { margin-right: .55rem; }
+    .detail-content { padding: .65rem .85rem .85rem; }
+    .table-scroll { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { padding: .6rem .65rem; border-bottom: 1px solid #e3e8ef; text-align: left; vertical-align: top; }
+    th { background: #eef2f6; }
+    .number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .pill { display: inline-block; border-radius: .35rem; padding: .12rem .45rem; background: #edf2f7; }
+    .warning { color: #7d3800; background: #fff0db; }
+    .ok { color: #15552e; background: #e7f6ec; }
+    .notice { padding: .65rem .85rem; border-radius: .5rem; }
+    :target { scroll-margin-top: 1rem; }
+    tr:target td { background: #e7f1ff; }
+  </style>
+</head>
+<body>
+<main>
+  <nav aria-label="Nawigacja">
+    <a href="{% url 'warehouse:warehouse-list-view' %}">Magazyny</a>
+    <a href="#porownanie">Porównanie stanów</a>
+    <a href="#jednostki">Jednostki wg klienta</a>
+  </nav>
+
+  <h1>Spakowane towary i stan magazynu</h1>
+
+  <section id="porownanie" aria-labelledby="porownanie-tytul">
+    <h2 id="porownanie-tytul">Porównanie stanów</h2>
+    <p>Stan z {{ warehouse_name }} obejmuje wszystkich klientów. Do porównania wchodzą sztuki z jednostek poza potwierdzonymi wysyłkami, w tym jednostki w trakcie załadunku. Powiązanie ze stanem magazynowym wymaga identycznej nazwy towaru.</p>
+    {% if not warehouse_found %}
+      <p class="notice warning">Brak magazynu o nazwie „{{ warehouse_name }}”.</p>
+    {% endif %}
+    {% if unassigned_units_count %}
+      <p class="notice warning">
+        Jednostki bez przypisanego produktu poza porównaniem:
+        {{ unassigned_units_count }} jedn., {{ unassigned_quantity }} szt.
+      </p>
+    {% endif %}
+    {% if comparison %}
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Porównanie ilości według towaru">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Towar</th>
+              <th scope="col" class="number">Spakowane (szt.)</th>
+              <th scope="col" class="number">Stan magazynu (szt.)</th>
+              <th scope="col" class="number">Spakowane − stan</th>
+              <th scope="col">Wynik</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in comparison %}
+              <tr{% if row.product_id %} id="produkt-{{ row.product_id }}"{% endif %}>
+                <td>{{ row.name }}</td>
+                <td class="number">{{ row.packed }}</td>
+                <td class="number">
+                  {% if row.stocks|length == 1 %}
+                    <a href="{% url 'warehouse:warehouse_stock_detail' pk=row.stocks.0.pk %}">{{ row.warehouse_quantity }}</a>
+                  {% else %}
+                    {{ row.warehouse_quantity|default_if_none:"—" }}
+                    {% if row.stocks %}
+                      <details>
+                        <summary>Pozycje magazynowe</summary>
+                        {% for stock in row.stocks %}
+                          <div><a href="{% url 'warehouse:warehouse_stock_detail' pk=stock.pk %}">#{{ stock.pk }} ({{ stock.quantity }} szt.)</a></div>
+                        {% endfor %}
+                      </details>
+                    {% endif %}
+                  {% endif %}
+                </td>
+                <td class="number">{% if row.difference > 0 %}+{% endif %}{{ row.difference|default_if_none:"—" }}</td>
+                <td><span class="pill {{ row.status_class }}">{{ row.status }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">Brak pozycji do porównania.</p>
+    {% endif %}
+  </section>
+
+  <section id="jednostki" aria-labelledby="jednostki-tytul">
+    <h2 id="jednostki-tytul">Jednostki wg klienta</h2>
+    {% for customer in customers %}
+      <div class="customer">
+        <h3>{{ customer.name }}</h3>
+        {% for product in customer.products %}
+          <details>
+            <summary>
+              <strong>{{ product.name }}</strong>
+              <span class="muted">{{ product.units|length }} jedn. · {{ product.quantity }} szt. poza potwierdzonymi wysyłkami</span>
+            </summary>
+            <div class="detail-content">
+              {% if product.has_comparison %}
+                <p><a href="#produkt-{{ product.product_id }}">Porównanie stanów dla tego towaru</a></p>
+              {% elif not product.product_id %}
+                <p class="notice warning">Brak przypisanego produktu. Wyświetlono nazwę ze zlecenia.</p>
+              {% endif %}
+              <div class="table-scroll" tabindex="0" role="region" aria-label="Jednostki towaru {{ product.name }}">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Jednostka</th>
+                      <th scope="col">Zlecenie</th>
+                      <th scope="col">Utworzono</th>
+                      <th scope="col" class="number">Sztuki</th>
+                      <th scope="col" class="number">Palety</th>
+                      <th scope="col">Typ palety</th>
+                      <th scope="col">Wysyłka</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for unit in product.units %}
+                      <tr>
+                        <td>#{{ unit.id }}</td>
+                        <td><a href="{% url 'warehouse:order-detail-view' order_id=unit.order_pk %}">{{ unit.provider }} {{ unit.order_number }}</a></td>
+                        <td>{{ unit.created|date:"d.m.Y H:i" }}</td>
+                        <td class="number">{% if unit.quantity %}{{ unit.quantity }}{% else %}<span class="pill warning">0</span>{% endif %}</td>
+                        <td class="number">{{ unit.palette_quantity }}</td>
+                        <td>{{ unit.palette|default:"—" }}</td>
+                        <td>
+                          <span class="pill">{{ unit.status }}{% if unit.shipment_id %} #{{ unit.shipment_id }}{% endif %}</span>
+                          {% if not unit.in_stock %}<span class="muted">Poza porównaniem</span>{% endif %}
+                        </td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </details>
+        {% endfor %}
+      </div>
+    {% empty %}
+      <p class="muted">Brak jednostek wysyłkowych.</p>
+    {% endfor %}
+  </section>
+</main>
+</body>
+</html>

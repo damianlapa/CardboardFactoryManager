@@ -2212,7 +2212,7 @@ class ProductPackaging(models.Model):
         else:
             text = (f'{self.additional_info}\n'
                     f'Pakowane na paletę: {self.palette} po '
-                    f'{int(self.qty_per_pack) * int(self.columns) * int(self.layers)} sztuki\n'
+                    f'{int(self.qty_per_pack) * int(self.columns) * int(self.layers)} sztuk\n'
                     f'Paczka: {self.qty_per_pack}, '
                     f'Słupki: {self.columns}, Wartswy: {self.layers}')
         return text

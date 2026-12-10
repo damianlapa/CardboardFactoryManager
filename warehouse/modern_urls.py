@@ -2,6 +2,7 @@ from warehouse.modern_views.customer_stock import CustomerStockListView
 
 from django.urls import path
 from warehouse.modern_views.products import ModernProductListView, ProductConfigurationEditView, ProductCreateView
+from warehouse.modern_views.shipment_stock_views import ShipmentUnitStockView
 
 app_name = "modern_warehouse"
 
@@ -31,4 +32,12 @@ urlpatterns += [
         name="product_create",
     ),
 
+]
+
+urlpatterns += [
+    path(
+        "shipment-units/stock/",
+        ShipmentUnitStockView.as_view(),
+        name="shipment-unit-stock",
+    ),
 ]
