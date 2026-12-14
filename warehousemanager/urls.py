@@ -25,6 +25,7 @@ from warehousemanager.modern_views.employees import (
     ModernEmployeeListView,
     ModernEmployeeDetailView,
     ModernEmployeeContractCreateView,
+    ModernEmployeeQualificationCreateView
 )
 from warehousemanager.modern_views.punches import (
     ModernPunchCreateView,
@@ -428,4 +429,12 @@ urlpatterns += [
         ColorOrderListView.as_view(),
         name="color-order-list",
     ),
+]
+
+urlpatterns += [
+path(
+    "employees/<int:person_id>/qualifications/add/",
+    ModernEmployeeQualificationCreateView.as_view(),
+    name="employee-qualification-add",
+),
 ]

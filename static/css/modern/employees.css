@@ -1104,3 +1104,73 @@
         justify-content: center;
     }
 }
+
+
+/* ==========================================================
+   EMPLOYEE QUALIFICATIONS
+   ========================================================== */
+
+.employee-qualification-table {
+    min-width: 440px;
+}
+
+.employee-qualification-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.employee-qualification-name strong {
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.employee-qualification-icon {
+    width: 34px;
+    height: 34px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex: 0 0 auto;
+
+    border-radius: 8px;
+
+    background: var(--app-primary-soft);
+    color: var(--app-primary);
+
+    font-size: 13px;
+}
+
+.employee-qualification-dialog {
+    width: min(480px, 100%);
+}
+
+.employee-qualification-note {
+    padding: 12px 18px;
+
+    border-top: 1px solid var(--app-border);
+
+    color: var(--app-text-muted);
+    font-size: 12px;
+}
+
+#openQualificationModal:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+@media (max-width: 650px) {
+
+    #employeeQualifications .app-card__header {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    #openQualificationModal {
+        width: 100%;
+        justify-content: center;
+    }
+
+}

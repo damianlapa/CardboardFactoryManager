@@ -425,7 +425,124 @@
 
         {% endif %}
 
+        <!-- ======================================================= -->
+<!-- QUALIFICATIONS                                          -->
+<!-- ======================================================= -->
+
+<div class="app-card employee-detail-card"
+     id="employeeQualifications">
+
+    <div class="app-card__header">
+
+        <div>
+            <h2 class="app-card__title">
+                Kwalifikacje
+                ({{ qualifications|length }})
+            </h2>
+
+            <div class="employee-section-description">
+                Uprawnienia do obsługi stanowisk produkcyjnych
+            </div>
+        </div>
+
+        {% if access.can_edit %}
+
+            <button
+                type="button"
+                class="app-btn app-btn-primary"
+                id="openQualificationModal"
+                {% if not available_workstations %}disabled{% endif %}
+            >
+                <i class="fa-solid fa-plus"></i>
+                Dodaj kwalifikację
+            </button>
+
+        {% endif %}
+
+    </div>
+
+    {% if qualifications %}
+
+        <div class="employee-table-scroll">
+
+            <table class="employee-table employee-qualification-table">
+
+                <thead>
+                    <tr>
+                        <th>Stanowisko</th>
+                        <th>Data uzyskania</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for qualification in qualifications %}
+
+                        <tr>
+
+                            <td>
+                                <div class="employee-qualification-name">
+
+                                    <div class="employee-qualification-icon">
+                                        <i class="fa-solid fa-industry"></i>
+                                    </div>
+
+                                    <strong>
+                                        {{ qualification.workstation }}
+                                    </strong>
+
+                                </div>
+                            </td>
+
+                            <td class="employee-date">
+                                {{ qualification.acquired_at|date:"d.m.Y" }}
+                            </td>
+
+                            <td>
+                                <span class="employee-status employee-status--active">
+                                    <i class="fa-solid fa-circle-check"></i>
+                                    Posiada
+                                </span>
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    {% else %}
+
+        <div class="employee-detail-empty">
+
+            <i class="fa-solid fa-certificate"></i>
+
+            <p>
+                Pracownik nie posiada zapisanych kwalifikacji.
+            </p>
+
+        </div>
+
+    {% endif %}
+
+    {% if access.can_edit and not available_workstations %}
+
+        <div class="employee-qualification-note">
+            Brak kolejnych stanowisk do przypisania.
+        </div>
+
+    {% endif %}
+
+</div>
+
     </section>
+
+
 
 
     <aside>
@@ -864,4 +981,152 @@ document.addEventListener("DOMContentLoaded", function () {
 
 {% endif %}
 
+{% if access.can_edit %}
+
+<div
+    class="employee-modal"
+    id="qualificationModal"
+    aria-hidden="true"
+>
+
+    <div
+        class="employee-modal__backdrop"
+        data-close-qualification-modal
+    ></div>
+
+    <div
+        class="employee-modal__dialog employee-qualification-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="qualificationModalTitle"
+    >
+
+        <div class="employee-modal__header">
+
+            <div>
+
+                <h2
+                    class="employee-modal__title"
+                    id="qualificationModalTitle"
+                >
+                    Dodaj kwalifikację
+                </h2>
+
+                <div class="employee-section-description">
+                    {{ employee.first_name }}
+                    {{ employee.last_name }}
+                </div>
+
+            </div>
+
+            <button
+                type="button"
+                class="employee-modal__close"
+                data-close-qualification-modal
+                aria-label="Zamknij"
+            >
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+        </div>
+
+        <form
+            method="post"
+            action="{% url 'employee-qualification-add' employee.id %}"
+        >
+
+            {% csrf_token %}
+
+            <div class="employee-modal__body">
+
+                <div class="employee-form-grid">
+
+                    <div class="employee-form-field employee-form-field--full">
+
+                        <label for="qualificationWorkstation">
+                            Stanowisko produkcyjne
+                        </label>
+
+                        <select
+                            id="qualificationWorkstation"
+                            name="workstation_id"
+                            required
+                        >
+
+                            <option value="">
+                                Wybierz stanowisko...
+                            </option>
+
+                            {% for workstation in available_workstations %}
+
+                                <option value="{{ workstation.id }}">
+                                    {{ workstation }}
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                        <small>
+                            Dostępne są stanowiska, do których
+                            pracownik nie posiada jeszcze kwalifikacji.
+                        </small>
+
+                    </div>
+
+                    <div class="employee-form-field employee-form-field--full">
+
+                        <label for="qualificationAcquiredAt">
+                            Data uzyskania kwalifikacji
+                        </label>
+
+                        <input
+                            type="date"
+                            id="qualificationAcquiredAt"
+                            name="acquired_at"
+                            value="{{ today|date:'Y-m-d' }}"
+                            max="{{ today|date:'Y-m-d' }}"
+                            required
+                        >
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="employee-modal__footer">
+
+                <button
+                    type="button"
+                    class="app-btn app-btn-secondary"
+                    data-close-qualification-modal
+                >
+                    Anuluj
+                </button>
+
+                <button
+                    type="submit"
+                    class="app-btn app-btn-primary"
+                >
+                    <i class="fa-solid fa-check"></i>
+                    Dodaj kwalifikację
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endif %}
+
+
+{% endblock %}
+
+{% block scripts %}
+{% load static %}
+    <script src="{% static 'js/modern/employees.js' %}"></script>
 {% endblock %}

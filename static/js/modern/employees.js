@@ -1,12 +1,24 @@
 document.addEventListener("DOMContentLoaded", () => {
+
     const table = document.querySelector("#employeeTable");
 
-    if (!table) {
-        return;
+    if (table) {
+        initializeEmployeeRows(table);
+        initializeEmployeeSorting(table);
     }
 
-    initializeEmployeeRows(table);
-    initializeEmployeeSorting(table);
+    initializeEmployeeModal(
+        "contractModal",
+        "openContractModal",
+        "[data-close-contract-modal]"
+    );
+
+    initializeEmployeeModal(
+        "qualificationModal",
+        "openQualificationModal",
+        "[data-close-qualification-modal]"
+    );
+
 });
 
 
@@ -267,4 +279,61 @@ function parseDate(value) {
     return Number.isNaN(timestamp)
         ? 0
         : timestamp;
+}
+
+
+/* ==========================================================
+   EMPLOYEE MODALS
+   ========================================================== */
+
+function initializeEmployeeModal(
+    modalId,
+    buttonId,
+    closeSelector
+) {
+    const modal = document.getElementById(modalId);
+    const openButton = document.getElementById(buttonId);
+
+    if (!modal || !openButton) {
+        return;
+    }
+
+    function openModal() {
+        modal.classList.add("employee-modal--open");
+        modal.setAttribute("aria-hidden", "false");
+
+        document.body.classList.add("employee-modal-open");
+
+        const firstField = modal.querySelector(
+            "select, input:not([type='hidden']), textarea"
+        );
+
+        if (firstField) {
+            firstField.focus();
+        }
+    }
+
+    function closeModal() {
+        modal.classList.remove("employee-modal--open");
+        modal.setAttribute("aria-hidden", "true");
+
+        document.body.classList.remove("employee-modal-open");
+
+        openButton.focus();
+    }
+
+    openButton.addEventListener("click", openModal);
+
+    modal.querySelectorAll(closeSelector).forEach(button => {
+        button.addEventListener("click", closeModal);
+    });
+
+    document.addEventListener("keydown", event => {
+        if (
+            event.key === "Escape" &&
+            modal.classList.contains("employee-modal--open")
+        ) {
+            closeModal();
+        }
+    });
 }

@@ -1,4 +1,6 @@
 import datetime
+from warehousemanager.models import WorkStationQualification
+from production.models import WorkStation
 
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404
@@ -151,8 +153,31 @@ def get_employee_details(
             .order_by("-date_start")
         )
 
+    qualifications = (
+        WorkStationQualification.objects
+        .filter(person=employee)
+        .select_related("workstation")
+        .order_by("workstation")
+    )
+
+    available_workstations = WorkStation.objects.none()
+
+    if access["can_edit"]:
+        available_workstations = (
+            WorkStation.objects
+            .exclude(
+                pk__in=qualifications.values_list(
+                    "workstation_id",
+                    flat=True,
+                )
+            )
+        )
+
     return {
         "employee": employee,
         "contracts": contracts,
         "access": access,
+        "qualifications": qualifications,
+        "available_workstations": available_workstations,
+        "today": datetime.datetime.today().date(),
     }

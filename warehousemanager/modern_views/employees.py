@@ -17,6 +17,10 @@ from warehousemanager.services.employees import (
     get_employee_list,
 )
 
+from warehousemanager.models import WorkStationQualification
+from production.models import WorkStation
+import datetime
+
 
 class ModernEmployeeListView(
     LoginRequiredMixin,
@@ -256,3 +260,104 @@ class ModernEmployeeContractCreateView(
             "person-details",
             person_id=person_id,
         )
+
+
+
+class ModernEmployeeQualificationCreateView(
+    LoginRequiredMixin,
+    View,
+):
+    login_url = reverse_lazy("login")
+
+    def post(self, request, person_id):
+
+        context = get_employee_details(
+            user=request.user,
+            employee_id=person_id,
+        )
+
+        if not context["access"]["can_edit"]:
+            raise PermissionDenied
+
+        employee = context["employee"]
+
+        workstation_id = request.POST.get(
+            "workstation_id", ""
+        ).strip()
+
+        acquired_at_raw = request.POST.get(
+            "acquired_at", ""
+        ).strip()
+
+        def back():
+            return redirect(
+                "person-details",
+                person_id=person_id,
+            )
+
+        # ====================================================
+        # VALIDATION
+        # ====================================================
+
+        try:
+            workstation = WorkStation.objects.get(
+                pk=int(workstation_id)
+            )
+        except (
+            ValueError,
+            TypeError,
+            WorkStation.DoesNotExist,
+        ):
+            messages.error(
+                request,
+                "Wybierz prawidłowe stanowisko.",
+            )
+            return back()
+
+        try:
+            acquired_at = parse_date(acquired_at_raw)
+        except ValueError:
+            acquired_at = None
+
+        if not acquired_at:
+            messages.error(
+                request,
+                "Podaj prawidłową datę uzyskania kwalifikacji.",
+            )
+            return back()
+
+        if acquired_at > datetime.datetime.today().date():
+            messages.error(
+                request,
+                "Data uzyskania kwalifikacji nie może "
+                "być datą przyszłą.",
+            )
+            return back()
+
+        # ====================================================
+        # CREATE
+        # ====================================================
+
+        qualification, created = (
+            WorkStationQualification.objects.get_or_create(
+                person=employee,
+                workstation=workstation,
+                defaults={
+                    "acquired_at": acquired_at,
+                },
+            )
+        )
+
+        if not created:
+            messages.warning(
+                request,
+                "Pracownik posiada już tę kwalifikację.",
+            )
+            return back()
+
+        messages.success(
+            request,
+            f"Dodano kwalifikację: {workstation}.",
+        )
+
+        return back()
