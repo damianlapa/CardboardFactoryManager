@@ -21,6 +21,10 @@ from warehousemanager.models import WorkStationQualification
 from production.models import WorkStation
 import datetime
 
+from warehousemanager.services.employees import (
+    get_employee_qualification_matrix,
+)
+
 
 class ModernEmployeeListView(
     LoginRequiredMixin,
@@ -361,3 +365,55 @@ class ModernEmployeeQualificationCreateView(
         )
 
         return back()
+
+
+class ModernEmployeeQualificationMatrixView(
+    LoginRequiredMixin,
+    View,
+):
+    login_url = reverse_lazy("login")
+
+    template_name = (
+        "employees/qualification_matrix.html"
+    )
+
+    def get(self, request):
+
+        context = get_employee_qualification_matrix(
+            user=request.user,
+            include_inactive=(
+                request.GET.get("all") == "1"
+            ),
+            hidden_workstation_ids=(
+                request.session.get(
+                    "employee_matrix_hidden_workstations",
+                    [],
+                )
+            ),
+        )
+
+        return render(
+            request,
+            self.template_name,
+            context,
+        )
+
+    def post(self, request):
+
+        if not can_view_employee_list(request.user):
+            raise PermissionDenied
+
+        request.session[
+            "employee_matrix_hidden_workstations"
+        ] = request.POST.getlist(
+            "hidden_workstations"
+        )
+
+        url = reverse_lazy(
+            "employee-qualification-matrix"
+        )
+
+        if request.POST.get("all") == "1":
+            url = f"{url}?all=1"
+
+        return redirect(url)

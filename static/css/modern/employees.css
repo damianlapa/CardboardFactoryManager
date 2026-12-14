@@ -1174,3 +1174,384 @@
     }
 
 }
+
+/* ==========================================================
+   QUALIFICATION MATRIX
+   ========================================================== */
+
+.qualification-matrix-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.matrix-summary-card {
+    padding: 20px;
+}
+
+.matrix-summary-label {
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 10px;
+}
+
+.matrix-summary-value {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.matrix-summary-value span {
+    font-size: 16px;
+    font-weight: 400;
+    color: #94a3b8;
+}
+
+
+/* TOOLBAR */
+
+.matrix-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+}
+
+.matrix-toolbar-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.matrix-muted {
+    color: #64748b;
+    font-size: 12px;
+}
+
+
+/* TABLE */
+
+.matrix-card {
+    padding: 0;
+    overflow: hidden;
+}
+
+.matrix-table-wrapper {
+    width: 100%;
+    max-height: 70vh;
+    overflow: auto;
+}
+
+.qualification-matrix-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+
+    --matrix-background: #ffffff;
+    --matrix-header: #f8fafc;
+    --matrix-border: #e2e8f0;
+}
+
+.qualification-matrix-table th,
+.qualification-matrix-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--matrix-border);
+    vertical-align: middle;
+}
+
+.qualification-matrix-table th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--matrix-header);
+    font-weight: 600;
+    color: #475569;
+    text-align: center;
+}
+
+.qualification-matrix-table tbody td {
+    background: var(--matrix-background);
+}
+
+.qualification-matrix-table tbody tr:hover {
+    --matrix-background: #f8fafc;
+}
+
+
+/* STICKY EMPLOYEE COLUMN */
+
+.qualification-matrix-table .matrix-employee-column {
+    position: sticky;
+    left: 0;
+    min-width: 220px;
+    text-align: left;
+    z-index: 2;
+    border-right: 1px solid var(--matrix-border);
+}
+
+.qualification-matrix-table thead .matrix-employee-column {
+    z-index: 5;
+}
+
+.matrix-employee-link {
+    color: inherit;
+    text-decoration: none;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.matrix-employee-link:hover {
+    color: #2563eb;
+}
+
+
+/* WORKSTATION COLUMNS */
+
+.matrix-workstation-column {
+    min-width: 100px;
+    max-width: 160px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.matrix-qualification-cell {
+    text-align: center;
+}
+
+.matrix-qualified,
+.matrix-not-qualified {
+    display: inline-flex;
+    width: 32px;
+    height: 30px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+}
+
+.matrix-qualified {
+    background: #dcfce7;
+    color: #15803d;
+    font-size: 14px;
+}
+
+.matrix-not-qualified {
+    background: #f1f5f9;
+    color: #94a3b8;
+}
+
+
+/* TOTAL COLUMN */
+
+.qualification-matrix-table .matrix-total-column {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    min-width: 130px;
+    text-align: center;
+    border-left: 1px solid var(--matrix-border);
+}
+
+.qualification-matrix-table thead .matrix-total-column {
+    z-index: 5;
+}
+
+.matrix-total-value {
+    font-weight: 600;
+    margin-bottom: 7px;
+    white-space: nowrap;
+}
+
+.matrix-progress {
+    width: 100%;
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.matrix-progress-fill {
+    height: 100%;
+    background: #22c55e;
+    border-radius: 8px;
+}
+
+
+/* FOOTER */
+
+.qualification-matrix-table tfoot td {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    background: var(--matrix-header);
+    font-weight: 600;
+    border-top: 2px solid var(--matrix-border);
+    border-bottom: 0;
+}
+
+.qualification-matrix-table tfoot .matrix-employee-column,
+.qualification-matrix-table tfoot .matrix-total-column {
+    z-index: 5;
+}
+
+.matrix-column-total {
+    text-align: center;
+    color: #15803d;
+}
+
+
+/* LEGEND */
+
+.matrix-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px;
+    margin-top: 16px;
+    font-size: 12px;
+}
+
+.matrix-legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.matrix-empty {
+    padding: 40px 20px;
+    text-align: center;
+    color: #64748b;
+}
+
+.matrix-empty > i {
+    font-size: 30px;
+    margin-bottom: 12px;
+}
+
+
+/* SETTINGS MODAL */
+
+.matrix-settings-dialog {
+    width: min(520px, 100%);
+    padding: 24px;
+}
+
+.matrix-settings-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.matrix-settings-header h2 {
+    margin: 0 0 6px;
+    font-size: 19px;
+}
+
+.matrix-settings-header p {
+    margin: 0;
+}
+
+.matrix-settings-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.matrix-settings-list {
+    max-height: 45vh;
+    overflow-y: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+.matrix-settings-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px;
+    border-bottom: 1px solid #e2e8f0;
+    cursor: pointer;
+}
+
+.matrix-settings-option:last-child {
+    border-bottom: 0;
+}
+
+.matrix-settings-option:hover {
+    background: #f8fafc;
+}
+
+.matrix-settings-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #64748b;
+}
+
+.matrix-settings-checkbox input {
+    width: 17px;
+    height: 17px;
+    accent-color: #2563eb;
+    cursor: pointer;
+}
+
+.matrix-settings-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 1000px) {
+
+    .qualification-matrix-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .qualification-matrix-summary {
+        gap: 10px;
+    }
+
+    .matrix-summary-card {
+        padding: 14px;
+    }
+
+    .matrix-summary-value {
+        font-size: 24px;
+    }
+
+    .qualification-matrix-table .matrix-employee-column {
+        min-width: 150px;
+    }
+
+    .qualification-matrix-table .matrix-total-column {
+        position: static;
+        min-width: 100px;
+    }
+
+    .matrix-employee-link {
+        white-space: normal;
+    }
+
+    .matrix-settings-dialog {
+        padding: 16px;
+    }
+
+}

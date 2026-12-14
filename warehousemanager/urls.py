@@ -52,7 +52,9 @@ from warehousemanager.modern_views.polymers import (
     PolymerServiceUpdateView,
     UnusedPolymersView
 )
-
+from warehousemanager.modern_views.employees import (
+    ModernEmployeeQualificationMatrixView,
+)
 
 urlpatterns = [
 
@@ -432,9 +434,15 @@ urlpatterns += [
 ]
 
 urlpatterns += [
-path(
-    "employees/<int:person_id>/qualifications/add/",
-    ModernEmployeeQualificationCreateView.as_view(),
-    name="employee-qualification-add",
-),
+    path(
+        "employees/<int:person_id>/qualifications/add/",
+        ModernEmployeeQualificationCreateView.as_view(),
+        name="employee-qualification-add",
+    ),
+    path(
+        "employees/qualifications/matrix/",
+        ModernEmployeeQualificationMatrixView.as_view(),
+        name="employee-qualification-matrix",
+    ),
+
 ]
