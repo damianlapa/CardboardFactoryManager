@@ -1555,3 +1555,88 @@
     }
 
 }
+
+/* ==========================================================
+   MATRIX EMPLOYEE FILTER
+   ========================================================== */
+
+.matrix-filter-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: #e2e8f0;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.matrix-settings-search {
+    position: relative;
+    margin-bottom: 14px;
+}
+
+.matrix-settings-search > i {
+    position: absolute;
+    top: 50%;
+    left: 13px;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    font-size: 13px;
+    pointer-events: none;
+}
+
+.matrix-settings-search input {
+    width: 100%;
+    box-sizing: border-box;
+    height: 40px;
+    padding: 0 12px 0 36px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #fff;
+    color: inherit;
+    font-size: 13px;
+    outline: none;
+}
+
+.matrix-settings-search input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .08);
+}
+
+.matrix-employee-option-name {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.matrix-employee-option-name small {
+    font-weight: 400;
+}
+
+.matrix-settings-counter {
+    margin-top: 12px;
+    font-size: 12px;
+    color: #64748b;
+}
+
+.matrix-settings-option[hidden] {
+    display: none !important;
+}
+
+.matrix-settings-option:has(
+    input[type="checkbox"]:checked
+) {
+    background: #f8fafc;
+}
+
+.matrix-settings-option:has(
+    input[type="checkbox"]:checked
+) .matrix-employee-option-name {
+    color: #94a3b8;
+}

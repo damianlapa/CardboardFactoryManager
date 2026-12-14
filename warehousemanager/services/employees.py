@@ -187,68 +187,169 @@ def get_employee_details(
     }
 
 
+def _normalize_ids(values):
+    result = set()
+
+    for value in values or []:
+        try:
+            result.add(int(value))
+        except (TypeError, ValueError):
+            continue
+
+    return result
+
+
+def _normalize_ids(values):
+    result = set()
+
+    for value in values or []:
+        try:
+            result.add(int(value))
+        except (TypeError, ValueError):
+            continue
+
+    return result
+
+
 def get_employee_qualification_matrix(
     *,
     user,
     include_inactive=False,
     hidden_workstation_ids=None,
+    hidden_employee_ids=None,
 ):
+    # ==========================================================
+    # PERMISSIONS
+    # ==========================================================
+
     if not can_view_employee_list(user):
         raise PermissionDenied
 
-    hidden_ids = set()
+    # ==========================================================
+    # FILTERS
+    # ==========================================================
 
-    for value in hidden_workstation_ids or []:
-        try:
-            hidden_ids.add(int(value))
-        except (TypeError, ValueError):
-            continue
+    hidden_workstation_ids = _normalize_ids(
+        hidden_workstation_ids
+    )
 
-    # Zachowujemy istniejące zasady dostępu
-    # do pracowników.
+    hidden_employee_ids = _normalize_ids(
+        hidden_employee_ids
+    )
+
+    # ==========================================================
+    # EMPLOYEES
+    # ==========================================================
+
     if is_boss(user):
-        employees = Person.objects.all()
 
-        if not include_inactive:
-            employees = employees.filter(
-                job_end__isnull=True
-            )
+        employees_queryset = Person.objects.all()
+
     else:
-        employees = Person.objects.filter(
+
+        employees_queryset = Person.objects.filter(
             user=user
         )
 
-    employees = [
+    if not include_inactive:
+
+        employees_queryset = employees_queryset.filter(
+            job_end__isnull=True
+        )
+
+    # Pracownicy dostępni zgodnie z uprawnieniami.
+
+    all_employees = [
         employee
-        for employee in employees
+        for employee in employees_queryset
         if can_view_employee(user, employee)
     ]
+
+    # Sortowanie alfabetyczne na potrzeby modala.
+
+    all_employees.sort(
+        key=lambda employee: (
+            (employee.last_name or "").casefold(),
+            (employee.first_name or "").casefold(),
+            employee.pk,
+        )
+    )
+
+    # Opcje wyboru pracowników w modalu.
+
+    employee_options = [
+        {
+            "employee": employee,
+            "is_visible": (
+                employee.pk not in hidden_employee_ids
+            ),
+            "is_active": employee.job_end is None,
+        }
+        for employee in all_employees
+    ]
+
+    # Pracownicy widoczni w macierzy.
+
+    employees = [
+        employee
+        for employee in all_employees
+        if employee.pk not in hidden_employee_ids
+    ]
+
+    employee_ids = [
+        employee.pk
+        for employee in employees
+    ]
+
+    # ==========================================================
+    # WORKSTATIONS
+    # ==========================================================
 
     all_workstations = list(
         WorkStation.objects.all()
     )
 
     all_workstations.sort(
-        key=lambda workstation: str(workstation).casefold()
+        key=lambda workstation: (
+            str(workstation).casefold(),
+            workstation.pk,
+        )
     )
+
+    # Opcje wyboru stanowisk w modalu.
+
+    workstation_options = [
+        {
+            "workstation": workstation,
+            "is_visible": (
+                workstation.pk not in hidden_workstation_ids
+            ),
+        }
+        for workstation in all_workstations
+    ]
+
+    # Stanowiska widoczne w macierzy.
 
     visible_workstations = [
         workstation
         for workstation in all_workstations
-        if workstation.pk not in hidden_ids
+        if workstation.pk not in hidden_workstation_ids
     ]
+
+    workstation_ids = [
+        workstation.pk
+        for workstation in visible_workstations
+    ]
+
+    # ==========================================================
+    # QUALIFICATIONS
+    # ==========================================================
 
     qualifications = (
         WorkStationQualification.objects
         .filter(
-            person_id__in=[
-                employee.pk
-                for employee in employees
-            ],
-            workstation_id__in=[
-                workstation.pk
-                for workstation in visible_workstations
-            ],
+            person_id__in=employee_ids,
+            workstation_id__in=workstation_ids,
         )
         .values(
             "person_id",
@@ -257,13 +358,29 @@ def get_employee_qualification_matrix(
         )
     )
 
+    # Słownik kwalifikacji:
+    # (person_id, workstation_id) -> qualification
+
     qualification_map = {
         (
             qualification["person_id"],
             qualification["workstation_id"],
         ): qualification
+
         for qualification in qualifications
     }
+
+    # ==========================================================
+    # MATRIX COUNTERS
+    # ==========================================================
+
+    employee_count = len(employees)
+
+    all_employee_count = len(all_employees)
+
+    workstation_count = len(visible_workstations)
+
+    all_workstation_count = len(all_workstations)
 
     workstation_counts = {
         workstation.pk: 0
@@ -271,26 +388,41 @@ def get_employee_qualification_matrix(
     }
 
     rows = []
-    workstation_count = len(visible_workstations)
+
+    # ==========================================================
+    # MATRIX ROWS
+    # ==========================================================
 
     for employee in employees:
+
         cells = []
+
         qualification_count = 0
 
         for workstation in visible_workstations:
+
             qualification = qualification_map.get(
-                (employee.pk, workstation.pk)
+                (
+                    employee.pk,
+                    workstation.pk,
+                )
             )
 
             is_qualified = qualification is not None
 
             if is_qualified:
+
                 qualification_count += 1
-                workstation_counts[workstation.pk] += 1
+
+                workstation_counts[
+                    workstation.pk
+                ] += 1
 
             cells.append({
                 "workstation_id": workstation.pk,
+
                 "is_qualified": is_qualified,
+
                 "acquired_at": (
                     qualification["acquired_at"]
                     if is_qualified
@@ -298,10 +430,13 @@ def get_employee_qualification_matrix(
                 ),
             })
 
+        # Procent kompetencji danego pracownika.
+
         coverage = (
             round(
                 qualification_count
-                / workstation_count * 100
+                / workstation_count
+                * 100
             )
             if workstation_count
             else 0
@@ -309,70 +444,124 @@ def get_employee_qualification_matrix(
 
         rows.append({
             "employee": employee,
+
             "cells": cells,
+
             "qualification_count": qualification_count,
+
             "coverage": coverage,
+
             "is_active": employee.job_end is None,
         })
 
-    # Najbardziej kompetentni pracownicy na górze.
-    # Przy tej samej liczbie sortujemy alfabetycznie.
+    # ==========================================================
+    # SORTING
+    # ==========================================================
+
+    # Najpierw pracownicy z największą liczbą kompetencji.
+    # Przy identycznym wyniku sortowanie alfabetyczne.
+
     rows.sort(
         key=lambda row: (
             -row["qualification_count"],
-            row["employee"].last_name.casefold(),
-            row["employee"].first_name.casefold(),
+
+            (
+                row["employee"].last_name or ""
+            ).casefold(),
+
+            (
+                row["employee"].first_name or ""
+            ).casefold(),
+
+            row["employee"].pk,
         )
     )
+
+    # ==========================================================
+    # MATRIX COLUMNS
+    # ==========================================================
 
     columns = [
         {
             "workstation": workstation,
+
             "qualified_count": workstation_counts[
                 workstation.pk
             ],
         }
+
         for workstation in visible_workstations
     ]
 
-    workstation_options = [
-        {
-            "workstation": workstation,
-            "is_visible": workstation.pk not in hidden_ids,
-        }
-        for workstation in all_workstations
-    ]
+    # ==========================================================
+    # SUMMARY
+    # ==========================================================
 
     total_qualifications = sum(
         row["qualification_count"]
         for row in rows
     )
 
-    total_possible = len(rows) * workstation_count
+    total_possible_qualifications = (
+        employee_count * workstation_count
+    )
+
+    missing_qualifications = (
+        total_possible_qualifications
+        - total_qualifications
+    )
 
     matrix_coverage = (
         round(
             total_qualifications
-            / total_possible * 100
+            / total_possible_qualifications
+            * 100
         )
-        if total_possible
+        if total_possible_qualifications
         else 0
     )
 
+    hidden_employee_count = (
+        all_employee_count
+        - employee_count
+    )
+
+    hidden_workstation_count = (
+        all_workstation_count
+        - workstation_count
+    )
+
+    # ==========================================================
+    # CONTEXT
+    # ==========================================================
+
     return {
+        # Matrix
         "rows": rows,
         "columns": columns,
+
+        # Filter options
+        "employee_options": employee_options,
         "workstation_options": workstation_options,
 
-        "employee_count": len(rows),
+        # Employees
+        "employee_count": employee_count,
+        "all_employee_count": all_employee_count,
+        "hidden_employee_count": hidden_employee_count,
+
+        # Workstations
         "workstation_count": workstation_count,
-        "all_workstation_count": len(all_workstations),
+        "all_workstation_count": all_workstation_count,
+        "hidden_workstation_count": hidden_workstation_count,
 
-        "hidden_workstation_count": (
-            len(all_workstations) - workstation_count
-        ),
-
+        # Qualifications
         "total_qualifications": total_qualifications,
+        "total_possible_qualifications": (
+            total_possible_qualifications
+        ),
+        "missing_qualifications": missing_qualifications,
         "matrix_coverage": matrix_coverage,
+
+        # Filters
         "include_inactive": include_inactive,
     }

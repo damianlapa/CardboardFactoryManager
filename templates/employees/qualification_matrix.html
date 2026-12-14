@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% load static %}
 
+
 {% block title %}
     Macierz kompetencji
 {% endblock %}
+
 
 {% block style %}
     {{ block.super }}
@@ -14,11 +16,17 @@
     >
 {% endblock %}
 
+
 {% block content %}
+
+<!-- ======================================================
+     PAGE HEADER
+     ====================================================== -->
 
 <div class="app-page-header">
 
     <div>
+
         <h1 class="app-page-title">
             Macierz kompetencji
         </h1>
@@ -26,6 +34,7 @@
         <div class="app-page-description">
             Kwalifikacje pracowników na stanowiskach roboczych
         </div>
+
     </div>
 
     <a
@@ -40,57 +49,120 @@
 </div>
 
 
-<!-- PODSUMOWANIE -->
+<!-- ======================================================
+     SUMMARY
+     ====================================================== -->
 
 <div class="qualification-matrix-summary">
 
+    <!-- EMPLOYEES -->
+
     <div class="app-card matrix-summary-card">
+
         <div class="matrix-summary-label">
+            <i class="fa-solid fa-users"></i>
             Pracownicy
         </div>
 
         <div class="matrix-summary-value">
             {{ employee_count }}
+            <span>/ {{ all_employee_count }}</span>
         </div>
+
+        {% if hidden_employee_count %}
+
+            <div class="matrix-muted">
+                Ukryci: {{ hidden_employee_count }}
+            </div>
+
+        {% endif %}
+
     </div>
 
+
+    <!-- WORKSTATIONS -->
+
     <div class="app-card matrix-summary-card">
+
         <div class="matrix-summary-label">
-            Widoczne stanowiska
+            <i class="fa-solid fa-industry"></i>
+            Stanowiska
         </div>
 
         <div class="matrix-summary-value">
             {{ workstation_count }}
             <span>/ {{ all_workstation_count }}</span>
         </div>
+
+        {% if hidden_workstation_count %}
+
+            <div class="matrix-muted">
+                Ukryte: {{ hidden_workstation_count }}
+            </div>
+
+        {% endif %}
+
     </div>
 
+
+    <!-- QUALIFICATIONS -->
+
     <div class="app-card matrix-summary-card">
+
         <div class="matrix-summary-label">
+            <i class="fa-solid fa-certificate"></i>
             Kwalifikacje
         </div>
 
         <div class="matrix-summary-value">
             {{ total_qualifications }}
         </div>
+
+        <div class="matrix-muted">
+            Z {{ total_possible_qualifications }} możliwych
+        </div>
+
     </div>
 
+
+    <!-- COVERAGE -->
+
     <div class="app-card matrix-summary-card">
+
         <div class="matrix-summary-label">
+            <i class="fa-solid fa-chart-pie"></i>
             Pokrycie kompetencji
         </div>
 
         <div class="matrix-summary-value">
             {{ matrix_coverage }}%
         </div>
+
+        <div class="matrix-progress">
+
+            <div
+                class="matrix-progress-fill"
+                style="width: {{ matrix_coverage }}%;"
+            ></div>
+
+        </div>
+
+        <div class="matrix-muted" style="margin-top: 8px;">
+            Brakujące: {{ missing_qualifications }}
+        </div>
+
     </div>
 
 </div>
 
 
-<!-- PASEK NARZĘDZI -->
+<!-- ======================================================
+     TOOLBAR
+     ====================================================== -->
 
 <div class="app-card matrix-toolbar">
+
+    <!-- EMPLOYEE STATUS FILTER -->
 
     <div class="matrix-toolbar-group">
 
@@ -98,6 +170,7 @@
             href="?all=0"
             class="app-btn {% if not include_inactive %}app-btn-primary{% endif %}"
         >
+            <i class="fa-solid fa-user-check"></i>
             Aktywni
         </a>
 
@@ -105,26 +178,66 @@
             href="?all=1"
             class="app-btn {% if include_inactive %}app-btn-primary{% endif %}"
         >
+            <i class="fa-solid fa-users"></i>
             Wszyscy
         </a>
 
     </div>
 
+
+    <!-- VISIBILITY FILTERS -->
+
     <div class="matrix-toolbar-group">
 
-        {% if hidden_workstation_count %}
-            <span class="matrix-muted">
-                Ukryte: {{ hidden_workstation_count }}
-            </span>
-        {% endif %}
+        <!-- EMPLOYEE SETTINGS -->
+
+        <button
+            type="button"
+            class="app-btn"
+            id="openMatrixEmployeeSettings"
+        >
+
+            <i class="fa-solid fa-users"></i>
+
+            Pracownicy
+
+            {% if hidden_employee_count %}
+
+                <span
+                    class="matrix-filter-count"
+                    title="Liczba ukrytych pracowników"
+                >
+                    {{ hidden_employee_count }}
+                </span>
+
+            {% endif %}
+
+        </button>
+
+
+        <!-- WORKSTATION SETTINGS -->
 
         <button
             type="button"
             class="app-btn"
             id="openMatrixSettings"
         >
+
             <i class="fa-solid fa-sliders"></i>
+
             Stanowiska
+
+            {% if hidden_workstation_count %}
+
+                <span
+                    class="matrix-filter-count"
+                    title="Liczba ukrytych stanowisk"
+                >
+                    {{ hidden_workstation_count }}
+                </span>
+
+            {% endif %}
+
         </button>
 
     </div>
@@ -132,42 +245,125 @@
 </div>
 
 
-<!-- MACIERZ -->
+<!-- ======================================================
+     QUALIFICATION MATRIX
+     ====================================================== -->
 
 <div class="app-card matrix-card">
 
-    {% if workstation_count %}
+    {% if not workstation_count %}
+
+        <!-- NO VISIBLE WORKSTATIONS -->
+
+        <div class="matrix-empty">
+
+            <i class="fa-solid fa-table-columns"></i>
+
+            <h3>Brak widocznych stanowisk</h3>
+
+            <p>
+                Wybierz stanowiska, które chcesz
+                wyświetlić w macierzy kompetencji.
+            </p>
+
+            <button
+                type="button"
+                class="app-btn app-btn-primary"
+                data-open-matrix-settings
+            >
+                <i class="fa-solid fa-sliders"></i>
+                Wybierz stanowiska
+            </button>
+
+        </div>
+
+    {% elif not employee_count %}
+
+        <!-- NO VISIBLE EMPLOYEES -->
+
+        <div class="matrix-empty">
+
+            <i class="fa-solid fa-users-slash"></i>
+
+            <h3>Brak widocznych pracowników</h3>
+
+            <p>
+                Zmień ustawienia widoczności pracowników
+                lub wybierz inny filtr aktywności.
+            </p>
+
+            <button
+                type="button"
+                class="app-btn app-btn-primary"
+                onclick="document.getElementById('openMatrixEmployeeSettings').click();"
+            >
+                <i class="fa-solid fa-users"></i>
+                Wybierz pracowników
+            </button>
+
+        </div>
+
+    {% else %}
 
         <div class="matrix-table-wrapper">
 
             <table class="qualification-matrix-table">
 
+                <!-- ======================================
+                     TABLE HEADER
+                     ====================================== -->
+
                 <thead>
+
                     <tr>
 
-                        <th class="matrix-employee-column">
+                        <th
+                            scope="col"
+                            class="matrix-employee-column"
+                        >
                             Pracownik
                         </th>
 
                         {% for column in columns %}
-                            <th class="matrix-workstation-column">
+
+                            <th
+                                scope="col"
+                                class="matrix-workstation-column"
+                                title="{{ column.workstation }}"
+                            >
                                 {{ column.workstation }}
                             </th>
+
                         {% endfor %}
 
-                        <th class="matrix-total-column">
+                        <th
+                            scope="col"
+                            class="matrix-total-column"
+                            aria-sort="descending"
+                            title="Sortowanie malejąco według liczby kompetencji"
+                        >
                             Kompetencje
+
                             <i class="fa-solid fa-arrow-down"></i>
+
                         </th>
 
                     </tr>
+
                 </thead>
+
+
+                <!-- ======================================
+                     TABLE BODY
+                     ====================================== -->
 
                 <tbody>
 
                     {% for row in rows %}
 
                         <tr>
+
+                            <!-- EMPLOYEE -->
 
                             <td class="matrix-employee-column">
 
@@ -180,12 +376,17 @@
                                 </a>
 
                                 {% if not row.is_active %}
+
                                     <div class="matrix-muted">
                                         Nieaktywny
                                     </div>
+
                                 {% endif %}
 
                             </td>
+
+
+                            <!-- QUALIFICATION CELLS -->
 
                             {% for cell in row.cells %}
 
@@ -198,7 +399,12 @@
                                             title="Data uzyskania: {{ cell.acquired_at|date:'d.m.Y' }}"
                                             aria-label="Posiada kwalifikację"
                                         >
-                                            <i class="fa-solid fa-check"></i>
+
+                                            <i
+                                                class="fa-solid fa-check"
+                                                aria-hidden="true"
+                                            ></i>
+
                                         </span>
 
                                     {% else %}
@@ -217,18 +423,32 @@
 
                             {% endfor %}
 
+
+                            <!-- EMPLOYEE TOTAL -->
+
                             <td class="matrix-total-column">
 
                                 <div class="matrix-total-value">
+
                                     {{ row.qualification_count }}
                                     / {{ workstation_count }}
+
+                                    <span class="matrix-muted">
+                                        ({{ row.coverage }}%)
+                                    </span>
+
                                 </div>
 
-                                <div class="matrix-progress">
+                                <div
+                                    class="matrix-progress"
+                                    title="Pokrycie kompetencji: {{ row.coverage }}%"
+                                >
+
                                     <div
                                         class="matrix-progress-fill"
                                         style="width: {{ row.coverage }}%;"
                                     ></div>
+
                                 </div>
 
                             </td>
@@ -238,63 +458,66 @@
                     {% empty %}
 
                         <tr>
+
                             <td colspan="{{ workstation_count|add:2 }}">
+
                                 <div class="matrix-empty">
                                     Brak pracowników do wyświetlenia.
                                 </div>
+
                             </td>
+
                         </tr>
 
                     {% endfor %}
 
                 </tbody>
 
+
+                <!-- ======================================
+                     TABLE FOOTER
+                     ====================================== -->
+
                 <tfoot>
+
                     <tr>
 
                         <td class="matrix-employee-column">
+
                             Wykwalifikowani pracownicy
+
+                            <div class="matrix-muted">
+                                Obsada stanowisk
+                            </div>
+
                         </td>
 
                         {% for column in columns %}
 
-                            <td class="matrix-column-total">
+                            <td
+                                class="matrix-column-total"
+                                title="{{ column.qualified_count }} wykwalifikowanych pracowników"
+                            >
                                 {{ column.qualified_count }}
                             </td>
 
                         {% endfor %}
 
                         <td class="matrix-total-column">
+
                             {{ total_qualifications }}
+
+                            <div class="matrix-muted">
+                                Łącznie
+                            </div>
+
                         </td>
 
                     </tr>
+
                 </tfoot>
 
             </table>
-
-        </div>
-
-    {% else %}
-
-        <div class="matrix-empty">
-
-            <i class="fa-solid fa-table-columns"></i>
-
-            <h3>Brak widocznych stanowisk</h3>
-
-            <p>
-                Wybierz stanowiska, które chcesz
-                wyświetlić w macierzy.
-            </p>
-
-            <button
-                type="button"
-                class="app-btn app-btn-primary"
-                data-open-matrix-settings
-            >
-                Wybierz stanowiska
-            </button>
 
         </div>
 
@@ -303,32 +526,54 @@
 </div>
 
 
-<!-- LEGENDA -->
+<!-- ======================================================
+     LEGEND
+     ====================================================== -->
 
 <div class="matrix-legend">
 
     <span>
+
         <span class="matrix-qualified">
             <i class="fa-solid fa-check"></i>
         </span>
+
         Posiada kwalifikację
+
     </span>
 
     <span>
+
         <span class="matrix-not-qualified">
             &mdash;
         </span>
+
         Brak kwalifikacji
+
     </span>
 
     <span class="matrix-muted">
+
+        <i class="fa-solid fa-circle-info"></i>
+
         Najedź na oznaczenie, aby zobaczyć datę uzyskania.
+
+    </span>
+
+    <span class="matrix-muted">
+
+        <i class="fa-solid fa-arrow-down-wide-short"></i>
+
+        Sortowanie według liczby widocznych kompetencji.
+
     </span>
 
 </div>
 
 
-<!-- MODAL USTAWIEŃ -->
+<!-- ======================================================
+     WORKSTATION SETTINGS MODAL
+     ====================================================== -->
 
 <div
     class="employee-modal"
@@ -341,6 +586,7 @@
         data-close-matrix-settings
     ></div>
 
+
     <div
         class="employee-modal__dialog matrix-settings-dialog"
         role="dialog"
@@ -348,16 +594,21 @@
         aria-labelledby="matrixSettingsTitle"
     >
 
+        <!-- MODAL HEADER -->
+
         <div class="matrix-settings-header">
 
             <div>
+
                 <h2 id="matrixSettingsTitle">
                     Widoczność stanowisk
                 </h2>
 
                 <p class="matrix-muted">
-                    Zaznacz stanowiska, które chcesz ukryć.
+                    Zaznacz stanowiska, które chcesz
+                    ukryć w macierzy kompetencji.
                 </p>
+
             </div>
 
             <button
@@ -371,15 +622,30 @@
 
         </div>
 
-        <form method="post">
+
+        <!-- WORKSTATION FORM -->
+
+        <form
+            method="post"
+            action="{% url 'employee-qualification-matrix' %}"
+        >
 
             {% csrf_token %}
+
+            <input
+                type="hidden"
+                name="action"
+                value="update_workstations"
+            >
 
             <input
                 type="hidden"
                 name="all"
                 value="{% if include_inactive %}1{% else %}0{% endif %}"
             >
+
+
+            <!-- SELECT ALL / DESELECT ALL -->
 
             <div class="matrix-settings-actions">
 
@@ -388,6 +654,7 @@
                     class="app-btn"
                     id="showAllWorkstations"
                 >
+                    <i class="fa-solid fa-eye"></i>
                     Pokaż wszystkie
                 </button>
 
@@ -396,10 +663,14 @@
                     class="app-btn"
                     id="hideAllWorkstations"
                 >
+                    <i class="fa-solid fa-eye-slash"></i>
                     Ukryj wszystkie
                 </button>
 
             </div>
+
+
+            <!-- WORKSTATION LIST -->
 
             <div class="matrix-settings-list">
 
@@ -428,13 +699,16 @@
 
                 {% empty %}
 
-                    <p class="matrix-muted">
+                    <div class="matrix-empty">
                         Brak zdefiniowanych stanowisk.
-                    </p>
+                    </div>
 
                 {% endfor %}
 
             </div>
+
+
+            <!-- MODAL FOOTER -->
 
             <div class="matrix-settings-footer">
 
@@ -462,9 +736,243 @@
 
 </div>
 
+
+<!-- ======================================================
+     EMPLOYEE SETTINGS MODAL
+     ====================================================== -->
+
+<div
+    class="employee-modal"
+    id="matrixEmployeeSettingsModal"
+    aria-hidden="true"
+>
+
+    <div
+        class="employee-modal__backdrop"
+        data-close-matrix-employee-settings
+    ></div>
+
+
+    <div
+        class="employee-modal__dialog matrix-settings-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="matrixEmployeeSettingsTitle"
+    >
+
+        <!-- MODAL HEADER -->
+
+        <div class="matrix-settings-header">
+
+            <div>
+
+                <h2 id="matrixEmployeeSettingsTitle">
+                    Widoczność pracowników
+                </h2>
+
+                <p class="matrix-muted">
+                    Zaznacz pracowników, których chcesz
+                    ukryć w macierzy kompetencji.
+                </p>
+
+            </div>
+
+            <button
+                type="button"
+                class="employee-modal__close"
+                data-close-matrix-employee-settings
+                aria-label="Zamknij"
+            >
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+        </div>
+
+
+        <!-- EMPLOYEE FORM -->
+
+        <form
+            method="post"
+            action="{% url 'employee-qualification-matrix' %}"
+        >
+
+            {% csrf_token %}
+
+            <input
+                type="hidden"
+                name="action"
+                value="update_employees"
+            >
+
+            <input
+                type="hidden"
+                name="all"
+                value="{% if include_inactive %}1{% else %}0{% endif %}"
+            >
+
+
+            <!-- EMPLOYEE SEARCH -->
+
+            <div class="matrix-settings-search">
+
+                <i class="fa-solid fa-magnifying-glass"></i>
+
+                <input
+                    type="search"
+                    id="matrixEmployeeSearch"
+                    placeholder="Szukaj pracownika..."
+                    autocomplete="off"
+                    aria-label="Szukaj pracownika"
+                >
+
+            </div>
+
+
+            <!-- SELECT ALL / DESELECT ALL -->
+
+            <div class="matrix-settings-actions">
+
+                <button
+                    type="button"
+                    class="app-btn"
+                    id="showAllEmployees"
+                >
+                    <i class="fa-solid fa-eye"></i>
+                    Pokaż wszystkich
+                </button>
+
+                <button
+                    type="button"
+                    class="app-btn"
+                    id="hideAllEmployees"
+                >
+                    <i class="fa-solid fa-eye-slash"></i>
+                    Ukryj wszystkich
+                </button>
+
+            </div>
+
+
+            <!-- EMPLOYEE LIST -->
+
+            <div class="matrix-settings-list">
+
+                {% for option in employee_options %}
+
+                    <label
+                        class="matrix-settings-option"
+                        data-employee-option
+                    >
+
+                        <input
+                            type="hidden"
+                            name="available_employees"
+                            value="{{ option.employee.pk }}"
+                        >
+
+
+                        <!-- EMPLOYEE NAME -->
+
+                        <span class="matrix-employee-option-name">
+
+                            <span>
+
+                                {{ option.employee.last_name }}
+                                {{ option.employee.first_name }}
+
+                            </span>
+
+                            {% if not option.is_active %}
+
+                                <small class="matrix-muted">
+                                    Nieaktywny
+                                </small>
+
+                            {% endif %}
+
+                        </span>
+
+
+                        <!-- VISIBILITY CHECKBOX -->
+
+                        <span class="matrix-settings-checkbox">
+
+                            <input
+                                type="checkbox"
+                                name="hidden_employees"
+                                value="{{ option.employee.pk }}"
+                                {% if not option.is_visible %}checked{% endif %}
+                            >
+
+                            Ukryj
+
+                        </span>
+
+                    </label>
+
+                {% empty %}
+
+                    <div class="matrix-empty">
+                        Brak pracowników do wyświetlenia.
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+
+            <!-- EMPLOYEE COUNTER -->
+
+            <div
+                class="matrix-settings-counter"
+                id="matrixEmployeeCounter"
+                aria-live="polite"
+            >
+                Widoczni: {{ employee_count }}
+                z {{ all_employee_count }}
+            </div>
+
+
+            <!-- MODAL FOOTER -->
+
+            <div class="matrix-settings-footer">
+
+                <button
+                    type="button"
+                    class="app-btn"
+                    data-close-matrix-employee-settings
+                >
+                    Anuluj
+                </button>
+
+                <button
+                    type="submit"
+                    class="app-btn app-btn-primary"
+                >
+                    <i class="fa-solid fa-check"></i>
+                    Zastosuj
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
 {% endblock %}
 
 
+<!-- ======================================================
+     JAVASCRIPT
+     ====================================================== -->
+
 {% block scripts %}
-    <script src="{% static 'js/modern/qualification_matrix.js' %}"></script>
+
+    <script
+        src="{% static 'js/modern/qualification_matrix.js' %}"
+    ></script>
+
 {% endblock %}

@@ -381,12 +381,21 @@ class ModernEmployeeQualificationMatrixView(
 
         context = get_employee_qualification_matrix(
             user=request.user,
+
             include_inactive=(
                 request.GET.get("all") == "1"
             ),
+
             hidden_workstation_ids=(
                 request.session.get(
                     "employee_matrix_hidden_workstations",
+                    [],
+                )
+            ),
+
+            hidden_employee_ids=(
+                request.session.get(
+                    "employee_matrix_hidden_employees",
                     [],
                 )
             ),
@@ -403,11 +412,51 @@ class ModernEmployeeQualificationMatrixView(
         if not can_view_employee_list(request.user):
             raise PermissionDenied
 
-        request.session[
-            "employee_matrix_hidden_workstations"
-        ] = request.POST.getlist(
-            "hidden_workstations"
-        )
+        action = request.POST.get("action")
+
+        if action == "update_workstations":
+
+            request.session[
+                "employee_matrix_hidden_workstations"
+            ] = request.POST.getlist(
+                "hidden_workstations"
+            )
+
+        elif action == "update_employees":
+
+            hidden_ids = set(
+                request.session.get(
+                    "employee_matrix_hidden_employees",
+                    [],
+                )
+            )
+
+            available_ids = set(
+                request.POST.getlist(
+                    "available_employees"
+                )
+            )
+
+            selected_ids = set(
+                request.POST.getlist(
+                    "hidden_employees"
+                )
+            )
+
+            # Aktualizujemy tylko pracowników
+            # dostępnych w aktualnym filtrze.
+
+            hidden_ids.difference_update(
+                available_ids
+            )
+
+            hidden_ids.update(
+                selected_ids & available_ids
+            )
+
+            request.session[
+                "employee_matrix_hidden_employees"
+            ] = sorted(hidden_ids)
 
         url = reverse_lazy(
             "employee-qualification-matrix"
