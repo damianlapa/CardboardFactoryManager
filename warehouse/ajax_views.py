@@ -49,8 +49,8 @@ def settle_order(request, order_id):
                         material = WarehouseStock.objects.select_related("stock__stock_type").get(id=int(mid))
                         if material.quantity <= 0:
                             raise Exception("Wybrany stock ma 0 ilości.")
-                        if material.stock.stock_type.stock_type != "material":
-                            raise Exception("Wybrany stock nie jest typu material.")
+                        # if material.stock.stock_type.stock_type != "material":
+                        #     raise Exception("Wybrany stock nie jest typu material.")
 
                         settlement = OrderSettlement.objects.create(
                             order=order,
