@@ -1104,9 +1104,9 @@ class OrderDetailView(PermissionRequiredMixin, View):
             WarehouseStock.objects
             .select_related("stock", "stock__stock_type", "warehouse")
             .filter(
-                warehouse=main_wh,
+                # warehouse=main_wh,
                 quantity__gt=0,
-                stock__stock_type__stock_type="material",
+                # stock__stock_type__stock_type="material",
             )
             .order_by("stock__name")
         )
