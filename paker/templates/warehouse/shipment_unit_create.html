@@ -3,232 +3,6 @@
 {% block content %}
 
 <style>
-    .shipped-units-section {
-    margin-top: 18px;
-    border-top: 1px solid #ddd;
-    padding-top: 14px;
-}
-
-.shipped-units-details {
-    border: 1px solid #d6d8db;
-    border-radius: 8px;
-    background: #f8f9fa;
-}
-
-.shipped-units-details summary {
-    padding: 14px;
-    cursor: pointer;
-    font-weight: 700;
-    list-style: none;
-}
-
-.shipped-units-details summary::-webkit-details-marker {
-    display: none;
-}
-
-.shipped-units-details summary::after {
-    content: "▼";
-    float: right;
-    transition: transform 0.2s ease;
-}
-
-.shipped-units-details[open] summary::after {
-    transform: rotate(180deg);
-}
-
-.shipped-units-list {
-    padding: 0 12px 12px;
-}
-    .shipment-item-title {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
-/* jednostka jest aktualnie ładowana */
-.shipment-item-loading {
-    border-color: #ffc107;
-    background: #fff8df;
-}
-
-/* jednostka została już wysłana */
-.shipment-item-shipped {
-    border-color: #adb5bd;
-    background: #e9ecef;
-    color: #6c757d;
-}
-
-.shipment-item-shipped .shipment-attribute-value {
-    color: #6c757d;
-}
-
-.shipment-status {
-    display: inline-block;
-    padding: 4px 9px;
-    border-radius: 12px;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1.2;
-}
-
-.shipment-status-ready {
-    background: #d1e7dd;
-    color: #0f5132;
-}
-
-.shipment-status-loading {
-    background: #ffc107;
-    color: #212529;
-}
-
-.shipment-status-shipped {
-    background: #6c757d;
-    color: #fff;
-}
-    .shipment-history {
-    margin-top: 30px;
-    padding-top: 25px;
-    border-top: 2px solid #eee;
-}
-
-.shipment-history-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 15px;
-}
-
-.shipment-history-header h2 {
-    margin: 0;
-}
-
-.shipment-history-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.shipment-history-item {
-    padding: 14px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    background: #f8f9fa;
-}
-
-.shipment-history-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 15px;
-    margin-bottom: 12px;
-}
-
-.shipment-history-badge {
-    display: inline-block;
-    padding: 4px 9px;
-    border-radius: 12px;
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.history-update {
-    background: #fff3cd;
-    color: #664d03;
-}
-
-.history-delete {
-    background: #f8d7da;
-    color: #842029;
-}
-
-.shipment-history-details {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(150px, 1fr));
-    gap: 10px 20px;
-}
-
-.shipment-history-details > div {
-    display: flex;
-    flex-direction: column;
-}
-
-@media (max-width: 650px) {
-    .shipment-history-details {
-        grid-template-columns: 1fr;
-    }
-}
-    .shipment-item-actions {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 8px;
-    min-width: 105px;
-}
-
-.shipment-item-actions form {
-    margin: 0;
-}
-
-.shipment-action-button {
-    display: block;
-    box-sizing: border-box;
-    width: 100%;
-    padding: 9px 13px;
-    border: 0;
-    border-radius: 6px;
-    color: #fff;
-    text-align: center;
-    text-decoration: none;
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.4;
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.shipment-print-button {
-    background: #0d6efd;
-}
-
-.shipment-print-button:hover {
-    background: #0b5ed7;
-    color: #fff;
-}
-
-.shipment-edit-button {
-    background: #f0ad4e;
-    color: #212529;
-}
-
-.shipment-edit-button:hover {
-    background: #e59b2f;
-    color: #212529;
-}
-
-.shipment-delete-button {
-    background: #dc3545;
-}
-
-.shipment-delete-button:hover {
-    background: #bb2d3b;
-}
-    .shipment-print-all-button {
-    display: inline-block;
-    padding: 10px 15px;
-    border-radius: 6px;
-    background: #212529;
-    color: #fff;
-    text-decoration: none;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.shipment-print-all-button:hover {
-    background: #000;
-    color: #fff;
-}
     .shipment-page {
         max-width: 1400px;
         margin: 30px auto;
@@ -290,6 +64,39 @@
         color: #555;
     }
 
+    /* LIMIT ROZLICZONEJ PRODUKCJI */
+
+    .shipment-limit-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 10px;
+        text-align: center;
+    }
+
+    .shipment-limit-grid > div {
+        background: #f1f3f5;
+        padding: 10px 4px;
+        border-radius: 6px;
+    }
+
+    .shipment-limit-grid strong {
+        display: block;
+        font-size: 20px;
+    }
+
+    .shipment-limit-progress {
+        width: 100%;
+        accent-color: #198754;
+    }
+
+    .shipment-limit-note {
+        margin: 8px 0 18px;
+        color: #555;
+    }
+
+    /* FORMULARZ */
+
     .shipment-form-field {
         margin-bottom: 18px;
     }
@@ -331,6 +138,11 @@
         background: #157347;
     }
 
+    .shipment-submit:disabled {
+        background: #adb5bd;
+        cursor: not-allowed;
+    }
+
     .shipment-error {
         padding: 12px;
         margin-bottom: 15px;
@@ -346,6 +158,22 @@
         background: #d1e7dd;
         color: #0f5132;
     }
+
+    .shipment-summary {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px;
+        margin-bottom: 18px;
+        border-radius: 6px;
+        background: #f1f3f5;
+    }
+
+    .shipment-summary strong {
+        font-size: 20px;
+    }
+
+    /* LISTA JEDNOSTEK */
 
     .shipment-list-header {
         display: flex;
@@ -388,6 +216,10 @@
     }
 
     .shipment-item-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
         margin-bottom: 10px;
         font-size: 19px;
         font-weight: 700;
@@ -416,26 +248,230 @@
         word-break: break-word;
     }
 
+    /* STATUSY JEDNOSTEK */
+
+    .shipment-item-loading {
+        border-color: #ffc107;
+        background: #fff8df;
+    }
+
+    .shipment-item-shipped {
+        border-color: #adb5bd;
+        background: #e9ecef;
+        color: #6c757d;
+    }
+
+    .shipment-item-shipped .shipment-attribute-value {
+        color: #6c757d;
+    }
+
+    .shipment-status {
+        display: inline-block;
+        padding: 4px 9px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+
+    .shipment-status-ready {
+        background: #d1e7dd;
+        color: #0f5132;
+    }
+
+    .shipment-status-loading {
+        background: #ffc107;
+        color: #212529;
+    }
+
+    .shipment-status-shipped {
+        background: #6c757d;
+        color: #fff;
+    }
+
+    /* PRZYCISKI */
+
     .shipment-item-actions {
         display: flex;
+        flex-direction: column;
+        justify-content: center;
         align-items: center;
+        gap: 8px;
+        min-width: 105px;
+    }
+
+    .shipment-item-actions form {
+        margin: 0;
+        width: 100%;
+    }
+
+    .shipment-action-button {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        padding: 9px 13px;
+        border: 0;
+        border-radius: 6px;
+        color: #fff;
+        text-align: center;
+        text-decoration: none;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.4;
+        cursor: pointer;
+        white-space: nowrap;
     }
 
     .shipment-print-button {
+        background: #0d6efd;
+    }
+
+    .shipment-print-button:hover {
+        background: #0b5ed7;
+        color: #fff;
+    }
+
+    .shipment-edit-button {
+        background: #f0ad4e;
+        color: #212529;
+    }
+
+    .shipment-edit-button:hover {
+        background: #e59b2f;
+        color: #212529;
+    }
+
+    .shipment-delete-button {
+        background: #dc3545;
+    }
+
+    .shipment-delete-button:hover {
+        background: #bb2d3b;
+    }
+
+    .shipment-print-all-button {
         display: inline-block;
         padding: 10px 15px;
-        border: 0;
         border-radius: 6px;
-        background: #0d6efd;
+        background: #212529;
         color: #fff;
         text-decoration: none;
         font-weight: 600;
         white-space: nowrap;
     }
 
-    .shipment-print-button:hover {
-        background: #0b5ed7;
+    .shipment-print-all-button:hover {
+        background: #000;
         color: #fff;
+    }
+
+    /* WYSŁANE JEDNOSTKI */
+
+    .shipped-units-section {
+        margin-top: 18px;
+        border-top: 1px solid #ddd;
+        padding-top: 14px;
+    }
+
+    .shipped-units-details {
+        border: 1px solid #d6d8db;
+        border-radius: 8px;
+        background: #f8f9fa;
+    }
+
+    .shipped-units-details summary {
+        padding: 14px;
+        cursor: pointer;
+        font-weight: 700;
+        list-style: none;
+    }
+
+    .shipped-units-details summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .shipped-units-details summary::after {
+        content: "▼";
+        float: right;
+        transition: transform 0.2s ease;
+    }
+
+    .shipped-units-details[open] summary::after {
+        transform: rotate(180deg);
+    }
+
+    .shipped-units-list {
+        padding: 0 12px 12px;
+    }
+
+    /* HISTORIA */
+
+    .shipment-history {
+        margin-top: 30px;
+        padding-top: 25px;
+        border-top: 2px solid #eee;
+    }
+
+    .shipment-history-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 15px;
+    }
+
+    .shipment-history-header h2 {
+        margin: 0;
+    }
+
+    .shipment-history-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .shipment-history-item {
+        padding: 14px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        background: #f8f9fa;
+    }
+
+    .shipment-history-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 12px;
+    }
+
+    .shipment-history-badge {
+        display: inline-block;
+        padding: 4px 9px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .history-update {
+        background: #fff3cd;
+        color: #664d03;
+    }
+
+    .history-delete {
+        background: #f8d7da;
+        color: #842029;
+    }
+
+    .shipment-history-details {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(150px, 1fr));
+        gap: 10px 20px;
+    }
+
+    .shipment-history-details > div {
+        display: flex;
+        flex-direction: column;
     }
 
     .shipment-empty {
@@ -450,20 +486,6 @@
         display: inline-block;
         margin-top: 20px;
     }
-
-    .shipment-summary {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px;
-    margin-bottom: 18px;
-    border-radius: 6px;
-    background: #f1f3f5;
-}
-
-.shipment-summary strong {
-    font-size: 20px;
-}
 
     @media (max-width: 1000px) {
         .shipment-layout {
@@ -484,7 +506,8 @@
             grid-template-columns: 1fr;
         }
 
-        .shipment-item-details {
+        .shipment-item-details,
+        .shipment-history-details {
             grid-template-columns: 1fr;
         }
 
@@ -533,10 +556,13 @@
     <div class="shipment-layout">
 
         <!-- LEWA KOLUMNA -->
+
         <section class="shipment-card">
+
             <h2>Dodaj pozycję</h2>
 
             <table class="shipment-info-table">
+
                 <tr>
                     <th>Zlecenie</th>
                     <td>{{ order }}</td>
@@ -549,7 +575,9 @@
 
                 <tr>
                     <th>Alternatywna nazwa</th>
-                    <td>{{ order.product.alter_name|default:"Brak produktu" }}</td>
+                    <td>
+                        {{ order.product.alter_name|default:"Brak produktu" }}
+                    </td>
                 </tr>
 
                 <tr>
@@ -578,7 +606,53 @@
                         <td>{{ packaging.qty_per_pallet }}</td>
                     </tr>
                 {% endif %}
+
             </table>
+
+            <!-- PODSUMOWANIE ROZLICZENIA -->
+
+            <div
+                id="shipmentLimit"
+                data-settled="{{ settled_quantity|default:0|stringformat:'d' }}"
+                data-packed="{{ packed_quantity|default:0|stringformat:'d' }}"
+                data-available="{{ available_quantity|default:0|stringformat:'d' }}"
+            >
+
+                <div class="shipment-limit-grid">
+
+                    <div>
+                        <small>Rozliczono</small>
+                        <strong>{{ settled_quantity }}</strong>
+                        <small>szt.</small>
+                    </div>
+
+                    <div>
+                        <small>Zapakowano</small>
+                        <strong>{{ packed_quantity }}</strong>
+                        <small>szt.</small>
+                    </div>
+
+                    <div style="background: #d1e7dd; color: #0f5132;">
+                        <small>Pozostało</small>
+                        <strong>{{ available_quantity }}</strong>
+                        <small>szt.</small>
+                    </div>
+
+                </div>
+
+                <progress
+                    id="packingProgress"
+                    class="shipment-limit-progress"
+                    value="0"
+                    max="100"
+                ></progress>
+
+                <div
+                    id="packingProgressNote"
+                    class="shipment-limit-note"
+                ></div>
+
+            </div>
 
             {% if error %}
                 <div class="shipment-error">
@@ -586,26 +660,37 @@
                 </div>
             {% endif %}
 
-            <form method="post">
+            <form method="post" id="shipmentForm">
+
                 {% csrf_token %}
 
                 <div class="shipment-form-field">
-                    <label for="quantity">
+
+                    <label for="customer">
                         Klient
                     </label>
 
                     <select name="customer" id="customer">
+
                         {% for c in customers %}
-                            {% if c.id|stringformat:"s" == selected_customer_id|stringformat:"s" %}
-                                <option selected value="{{ c.id }}">{{ c }}</option>
-                            {% else %}
-                                <option value="{{ c.id }}">{{ c }}</option>
-                            {% endif %}
+
+                            <option
+                                value="{{ c.id }}"
+                                {% if c.id|stringformat:"s" == selected_customer_id|stringformat:"s" %}
+                                    selected
+                                {% endif %}
+                            >
+                                {{ c }}
+                            </option>
+
                         {% endfor %}
+
                     </select>
+
                 </div>
 
                 <div class="shipment-form-field">
+
                     <label for="quantity">
                         Ilość sztuk
                     </label>
@@ -615,396 +700,533 @@
                         name="quantity"
                         id="quantity"
                         min="1"
+                        step="1"
                         value="{% if quantity != None %}{{ quantity }}{% elif packaging %}{{ packaging.qty_per_pallet }}{% endif %}"
                         required
                         autofocus
                     >
+
                 </div>
 
                 <div class="shipment-form-field">
-                    <div class="shipment-form-field">
-    <label for="units_count">
-        Liczba jednostek
-    </label>
 
-    <input
-        type="number"
-        name="units_count"
-        id="units_count"
-        min="1"
-        max="100"
-        value="{{ units_count|default:1 }}"
-        required
-    >
+                    <label for="units_count">
+                        Liczba jednostek
+                    </label>
 
-    <small style="display: block; margin-top: 5px; color: #666;">
-        Każda jednostka otrzyma podaną liczbę sztuk i palet. Liczba sztuk obejmuje wszystkie palety jednej jednostki.
-    </small>
-</div>
+                    <input
+                        type="number"
+                        name="units_count"
+                        id="units_count"
+                        min="1"
+                        max="100"
+                        step="1"
+                        value="{{ units_count|default:1 }}"
+                        required
+                    >
+
+                    <small style="display: block; margin-top: 5px; color: #666;">
+                        Każda jednostka otrzyma podaną liczbę sztuk i palet.
+                        Liczba sztuk obejmuje wszystkie palety jednej jednostki.
+                    </small>
+
+                </div>
+
+                <div class="shipment-form-field">
+
                     <label for="palette">
                         Paleta
                     </label>
 
                     <select name="palette" id="palette">
+
                         <option value="">
                             Automatycznie z pakowania
                         </option>
 
-                        <option value="No palette" {% if selected_palette_id == "No palette" %}selected{% endif %}>
+                        <option
+                            value="No palette"
+                            {% if selected_palette_id == "No palette" %}
+                                selected
+                            {% endif %}
+                        >
                             Brak
                         </option>
 
                         {% for palette in palettes %}
+
                             <option
                                 value="{{ palette.id }}"
                                 {% if selected_palette_id|stringformat:"s" == palette.id|stringformat:"s" %}
                                     selected
-                                
                                 {% endif %}
                             >
                                 {{ palette }}
                             </option>
+
                         {% endfor %}
+
                     </select>
+
+                </div>
+
+                <div class="shipment-form-field">
 
                     <label for="palette_quantity">
                         Liczba palet w jednostce
                     </label>
-                    <input type="number" name="palette_quantity" id="palette_quantity" value="{{ palette_quantity }}" min="0" step="1" required>
+
+                    <input
+                        type="number"
+                        name="palette_quantity"
+                        id="palette_quantity"
+                        value="{{ palette_quantity }}"
+                        min="0"
+                        step="1"
+                        required
+                    >
+
                 </div>
+
                 <div class="shipment-summary">
-    <span>Łączna ilość:</span>
-    <strong id="totalQuantity">0 szt.</strong>
-</div>
+
+                    <span>Łączna ilość:</span>
+
+                    <strong id="totalQuantity">
+                        0 szt.
+                    </strong>
+
+                </div>
+
+                <!-- KOMUNIKAT O DOSTĘPNYM LIMICIE -->
+
+                <div
+                    id="shipmentLimitMessage"
+                    class="shipment-limit-note"
+                    aria-live="polite"
+                ></div>
 
                 <button
                     type="submit"
+                    id="shipmentSubmit"
                     class="shipment-submit"
+                    {% if available_quantity <= 0 %}
+                        disabled
+                    {% endif %}
                 >
                     Dodaj jednostkę wysyłkową
                 </button>
+
             </form>
+
         </section>
 
         <!-- PRAWA KOLUMNA -->
+
         <section class="shipment-card">
+
             <div class="shipment-list-header">
-    <div style="display: flex; align-items: center; gap: 10px;">
-        <h2>Dodane pozycje</h2>
 
-        <span class="shipment-counter">
-            {{ shipment_units|length }}
-        </span>
-    </div>
+                <div style="display: flex; align-items: center; gap: 10px;">
 
-    {% if shipment_units %}
-        <a
-            href="{% url 'warehouse:shipment-units-print-all' order_id=order.id %}"
-            class="shipment-print-all-button"
-            target="_blank"
-        >
-            Drukuj wszystkie
-        </a>
-    {% endif %}
-</div>
+                    <h2>Dodane pozycje</h2>
+
+                    <span class="shipment-counter">
+                        {{ shipment_units|length }}
+                    </span>
+
+                </div>
+
+                {% if shipment_units %}
+
+                    <a
+                        href="{% url 'warehouse:shipment-units-print-all' order_id=order.id %}"
+                        class="shipment-print-all-button"
+                        target="_blank"
+                    >
+                        Drukuj wszystkie
+                    </a>
+
+                {% endif %}
+
+            </div>
 
             {% if shipment_units %}
 
-    <div class="shipment-list">
+                <div class="shipment-list">
 
-        {% for shipment_unit in shipment_units %}
-            {% if not shipment_unit.is_shipped %}
+                    {% for shipment_unit in shipment_units %}
 
-                <article class="
-                    shipment-item
-                    {% if shipment_unit.is_loading %}
-                        shipment-item-loading
-                    {% endif %}
-                ">
+                        {% if not shipment_unit.is_shipped %}
 
-                    <div>
+                            <article class="
+                                shipment-item
+                                {% if shipment_unit.is_loading %}
+                                    shipment-item-loading
+                                {% endif %}
+                            ">
 
-                        <div class="shipment-item-title">
+                                <div>
 
-                            <span>
-                                Jednostka #{{ shipment_unit.id }}
-                            </span>
+                                    <div class="shipment-item-title">
 
-                            {% if shipment_unit.is_loading %}
-                                <span class="shipment-status shipment-status-loading">
-                                    W ZAŁADUNKU
-                                </span>
-                            {% else %}
-                                <span class="shipment-status shipment-status-ready">
-                                    GOTOWA
-                                </span>
-                            {% endif %}
+                                        <span>
+                                            Jednostka #{{ shipment_unit.id }}
+                                        </span>
 
-                        </div>
+                                        {% if shipment_unit.is_loading %}
 
-                        <div class="shipment-item-details">
+                                            <span class="shipment-status shipment-status-loading">
+                                                W ZAŁADUNKU
+                                            </span>
 
-                            <div class="shipment-attribute">
-                                <span class="shipment-attribute-label">
-                                    Ilość
-                                </span>
+                                        {% else %}
 
-                                <span class="shipment-attribute-value">
-                                    {{ shipment_unit.quantity }} szt.
-                                </span>
-                            </div>
+                                            <span class="shipment-status shipment-status-ready">
+                                                GOTOWA
+                                            </span>
 
-                            <div class="shipment-attribute">
-                                <span class="shipment-attribute-label">
-                                    Paleta
-                                </span>
+                                        {% endif %}
 
-                                <span class="shipment-attribute-value">
-                                    {{ shipment_unit.palette|default:"Brak" }} — {{ shipment_unit.palette_quantity }} palet
-                                </span>
-                            </div>
+                                    </div>
 
-                            <div class="shipment-attribute">
-                                <span class="shipment-attribute-label">
-                                    Produkt
-                                </span>
+                                    <div class="shipment-item-details">
 
-                                <span class="shipment-attribute-value">
-                                    {{ shipment_unit.product.alter_name|default:"Brak" }}
-                                </span>
-                            </div>
+                                        <div class="shipment-attribute">
 
-                            <div class="shipment-attribute">
-                                <span class="shipment-attribute-label">
-                                    Pracownik
-                                </span>
+                                            <span class="shipment-attribute-label">
+                                                Ilość
+                                            </span>
 
-                                <span class="shipment-attribute-value">
-                                    {% if shipment_unit.created_by.get_full_name %}
-                                        {{ shipment_unit.created_by.get_full_name }}
-                                    {% else %}
-                                        {{ shipment_unit.created_by.username }}
+                                            <span class="shipment-attribute-value">
+                                                {{ shipment_unit.quantity }} szt.
+                                            </span>
+
+                                        </div>
+
+                                        <div class="shipment-attribute">
+
+                                            <span class="shipment-attribute-label">
+                                                Paleta
+                                            </span>
+
+                                            <span class="shipment-attribute-value">
+                                                {{ shipment_unit.palette|default:"Brak" }}
+                                                —
+                                                {{ shipment_unit.palette_quantity }} palet
+                                            </span>
+
+                                        </div>
+
+                                        <div class="shipment-attribute">
+
+                                            <span class="shipment-attribute-label">
+                                                Produkt
+                                            </span>
+
+                                            <span class="shipment-attribute-value">
+                                                {{ shipment_unit.product.alter_name|default:"Brak" }}
+                                            </span>
+
+                                        </div>
+
+                                        <div class="shipment-attribute">
+
+                                            <span class="shipment-attribute-label">
+                                                Pracownik
+                                            </span>
+
+                                            <span class="shipment-attribute-value">
+
+                                                {% if shipment_unit.created_by.get_full_name %}
+
+                                                    {{ shipment_unit.created_by.get_full_name }}
+
+                                                {% else %}
+
+                                                    {{ shipment_unit.created_by.username }}
+
+                                                {% endif %}
+
+                                            </span>
+
+                                        </div>
+
+                                        <div class="shipment-attribute">
+
+                                            <span class="shipment-attribute-label">
+                                                Data dodania
+                                            </span>
+
+                                            <span class="shipment-attribute-value">
+                                                {{ shipment_unit.created|date:"d.m.Y H:i" }}
+                                            </span>
+
+                                        </div>
+
+                                        <div class="shipment-attribute">
+
+                                            <span class="shipment-attribute-label">
+                                                Klient
+                                            </span>
+
+                                            <span class="shipment-attribute-value">
+                                                {{ shipment_unit.customer }}
+                                            </span>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="shipment-item-actions">
+
+                                    <a
+                                        href="{% url 'warehouse:shipment-unit-print' shipment_unit_id=shipment_unit.id %}"
+                                        class="shipment-action-button shipment-print-button"
+                                        target="_blank"
+                                    >
+                                        Drukuj
+                                    </a>
+
+                                    {% if request.user.is_superuser or shipment_unit.created_by_id == request.user.id %}
+
+                                        <a
+                                            href="{% url 'warehouse:shipment-unit-update' shipment_unit_id=shipment_unit.id %}"
+                                            class="shipment-action-button shipment-edit-button"
+                                        >
+                                            Edytuj
+                                        </a>
+
+                                        <form
+                                            method="post"
+                                            action="{% url 'warehouse:shipment-unit-delete' shipment_unit_id=shipment_unit.id %}"
+                                            onsubmit="return confirm('Czy na pewno usunąć jednostkę #{{ shipment_unit.id }}?');"
+                                        >
+
+                                            {% csrf_token %}
+
+                                            <button
+                                                type="submit"
+                                                class="shipment-action-button shipment-delete-button"
+                                            >
+                                                Usuń
+                                            </button>
+
+                                        </form>
+
                                     {% endif %}
-                                </span>
-                            </div>
 
-                            <div class="shipment-attribute">
-                                <span class="shipment-attribute-label">
-                                    Data dodania
-                                </span>
+                                </div>
 
-                                <span class="shipment-attribute-value">
-                                    {{ shipment_unit.created|date:"d.m.Y H:i" }}
-                                </span>
-                            </div>
-
-                            <div class="shipment-attribute">
-                                <span class="shipment-attribute-label">
-                                    Klient
-                                </span>
-
-                                <span class="shipment-attribute-value">
-                                    {{ shipment_unit.customer }}
-                                </span>
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    <div class="shipment-item-actions">
-
-                        <a
-                            href="{% url 'warehouse:shipment-unit-print' shipment_unit_id=shipment_unit.id %}"
-                            class="shipment-action-button shipment-print-button"
-                            target="_blank"
-                        >
-                            Drukuj
-                        </a>
-
-                        {% if request.user.is_superuser or shipment_unit.created_by_id == request.user.id %}
-
-                            <a
-                                href="{% url 'warehouse:shipment-unit-update' shipment_unit_id=shipment_unit.id %}"
-                                class="shipment-action-button shipment-edit-button"
-                            >
-                                Edytuj
-                            </a>
-
-                            <form
-                                method="post"
-                                action="{% url 'warehouse:shipment-unit-delete' shipment_unit_id=shipment_unit.id %}"
-                                onsubmit="return confirm('Czy na pewno usunąć jednostkę #{{ shipment_unit.id }}?');"
-                            >
-                                {% csrf_token %}
-
-                                <button
-                                    type="submit"
-                                    class="shipment-action-button shipment-delete-button"
-                                >
-                                    Usuń
-                                </button>
-
-                            </form>
+                            </article>
 
                         {% endif %}
 
-                    </div>
+                    {% endfor %}
 
-                </article>
+                </div>
+
+                <!-- WYSŁANE JEDNOSTKI -->
+
+                <div class="shipped-units-section">
+
+                    <details class="shipped-units-details">
+
+                        <summary>
+                            Wysłane jednostki
+                        </summary>
+
+                        <div class="shipped-units-list">
+
+                            {% for shipment_unit in shipment_units %}
+
+                                {% if shipment_unit.is_shipped %}
+
+                                    <article class="shipment-item shipment-item-shipped">
+
+                                        <div>
+
+                                            <div class="shipment-item-title">
+
+                                                <span>
+                                                    Jednostka #{{ shipment_unit.id }}
+                                                </span>
+
+                                                <span class="shipment-status shipment-status-shipped">
+                                                    WYSŁANA
+                                                </span>
+
+                                            </div>
+
+                                            <div class="shipment-item-details">
+
+                                                <div class="shipment-attribute">
+
+                                                    <span class="shipment-attribute-label">
+                                                        Ilość
+                                                    </span>
+
+                                                    <span class="shipment-attribute-value">
+                                                        {{ shipment_unit.quantity }} szt.
+                                                    </span>
+
+                                                </div>
+
+                                                <div class="shipment-attribute">
+
+                                                    <span class="shipment-attribute-label">
+                                                        Paleta
+                                                    </span>
+
+                                                    <span class="shipment-attribute-value">
+                                                        {{ shipment_unit.palette|default:"Brak" }}
+                                                        —
+                                                        {{ shipment_unit.palette_quantity }} palet
+                                                    </span>
+
+                                                </div>
+
+                                                <div class="shipment-attribute">
+
+                                                    <span class="shipment-attribute-label">
+                                                        Produkt
+                                                    </span>
+
+                                                    <span class="shipment-attribute-value">
+                                                        {{ shipment_unit.product|default:"Brak" }}
+                                                    </span>
+
+                                                </div>
+
+                                                <div class="shipment-attribute">
+
+                                                    <span class="shipment-attribute-label">
+                                                        Pracownik
+                                                    </span>
+
+                                                    <span class="shipment-attribute-value">
+
+                                                        {% if shipment_unit.created_by.get_full_name %}
+
+                                                            {{ shipment_unit.created_by.get_full_name }}
+
+                                                        {% else %}
+
+                                                            {{ shipment_unit.created_by.username }}
+
+                                                        {% endif %}
+
+                                                    </span>
+
+                                                </div>
+
+                                                <div class="shipment-attribute">
+
+                                                    <span class="shipment-attribute-label">
+                                                        Data dodania
+                                                    </span>
+
+                                                    <span class="shipment-attribute-value">
+                                                        {{ shipment_unit.created|date:"d.m.Y H:i" }}
+                                                    </span>
+
+                                                </div>
+
+                                                <div class="shipment-attribute">
+
+                                                    <span class="shipment-attribute-label">
+                                                        Zlecenie
+                                                    </span>
+
+                                                    <span class="shipment-attribute-value">
+                                                        {{ shipment_unit.order }}
+                                                    </span>
+
+                                                </div>
+
+                                            </div>
+
+                                        </div>
+
+                                        <div class="shipment-item-actions">
+
+                                            <a
+                                                href="{% url 'warehouse:shipment-unit-print' shipment_unit_id=shipment_unit.id %}"
+                                                class="shipment-action-button shipment-print-button"
+                                                target="_blank"
+                                            >
+                                                Drukuj
+                                            </a>
+
+                                        </div>
+
+                                    </article>
+
+                                {% endif %}
+
+                            {% endfor %}
+
+                        </div>
+
+                    </details>
+
+                </div>
+
+            {% else %}
+
+                <div class="shipment-empty">
+                    Nie dodano jeszcze żadnej jednostki wysyłkowej.
+                </div>
 
             {% endif %}
-        {% endfor %}
+
+        </section>
 
     </div>
 
+    <!-- HISTORIA ZMIAN -->
 
-    <div class="shipped-units-section">
+    {% if shipment_unit_history %}
 
-        <details class="shipped-units-details">
+        <section class="shipment-history">
 
-            <summary>
-                Wysłane jednostki
-            </summary>
+            <h2>Historia zmian jednostek</h2>
 
-            <div class="shipped-units-list">
+            <div class="shipment-history-list">
 
-                {% for shipment_unit in shipment_units %}
-                    {% if shipment_unit.is_shipped %}
+                {% for entry in shipment_unit_history %}
 
-                        <article class="shipment-item shipment-item-shipped">
+                    <article class="shipment-history-item">
 
-                            <div>
+                        <strong>
+                            {{ entry.get_action_display }}
+                            — jednostka #{{ entry.shipment_unit_original_id }}
+                        </strong>
 
-                                <div class="shipment-item-title">
+                        <div>
+                            {{ entry.changed_at|date:"d.m.Y H:i" }}
+                            —
+                            {{ entry.changed_by.get_full_name|default:entry.changed_by.username }}
+                        </div>
 
-                                    <span>
-                                        Jednostka #{{ shipment_unit.id }}
-                                    </span>
+                        <div>
+                            Stan przed zmianą:
+                            {{ entry.quantity }} szt.,
+                            {{ entry.palette|default:"Brak" }},
+                            liczba palet:
+                            {{ entry.palette_quantity|default_if_none:"brak danych" }}
+                        </div>
 
-                                    <span class="shipment-status shipment-status-shipped">
-                                        WYSŁANA
-                                    </span>
+                    </article>
 
-                                </div>
-
-                                <div class="shipment-item-details">
-
-                                    <div class="shipment-attribute">
-                                        <span class="shipment-attribute-label">
-                                            Ilość
-                                        </span>
-
-                                        <span class="shipment-attribute-value">
-                                            {{ shipment_unit.quantity }} szt.
-                                        </span>
-                                    </div>
-
-                                    <div class="shipment-attribute">
-                                        <span class="shipment-attribute-label">
-                                            Paleta
-                                        </span>
-
-                                        <span class="shipment-attribute-value">
-                                            {{ shipment_unit.palette|default:"Brak" }} — {{ shipment_unit.palette_quantity }} palet
-                                        </span>
-                                    </div>
-
-                                    <div class="shipment-attribute">
-                                        <span class="shipment-attribute-label">
-                                            Produkt
-                                        </span>
-
-                                        <span class="shipment-attribute-value">
-                                            {{ shipment_unit.product|default:"Brak" }}
-                                        </span>
-                                    </div>
-
-                                    <div class="shipment-attribute">
-                                        <span class="shipment-attribute-label">
-                                            Pracownik
-                                        </span>
-
-                                        <span class="shipment-attribute-value">
-                                            {% if shipment_unit.created_by.get_full_name %}
-                                                {{ shipment_unit.created_by.get_full_name }}
-                                            {% else %}
-                                                {{ shipment_unit.created_by.username }}
-                                            {% endif %}
-                                        </span>
-                                    </div>
-
-                                    <div class="shipment-attribute">
-                                        <span class="shipment-attribute-label">
-                                            Data dodania
-                                        </span>
-
-                                        <span class="shipment-attribute-value">
-                                            {{ shipment_unit.created|date:"d.m.Y H:i" }}
-                                        </span>
-                                    </div>
-
-                                    <div class="shipment-attribute">
-                                        <span class="shipment-attribute-label">
-                                            Zlecenie
-                                        </span>
-
-                                        <span class="shipment-attribute-value">
-                                            {{ shipment_unit.order }}
-                                        </span>
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                            <div class="shipment-item-actions">
-
-                                <a
-                                    href="{% url 'warehouse:shipment-unit-print' shipment_unit_id=shipment_unit.id %}"
-                                    class="shipment-action-button shipment-print-button"
-                                    target="_blank"
-                                >
-                                    Drukuj
-                                </a>
-
-                            </div>
-
-                        </article>
-
-                    {% endif %}
                 {% endfor %}
 
             </div>
 
-        </details>
-
-    </div>
-
-{% else %}
-
-    <div class="shipment-empty">
-        Nie dodano jeszcze żadnej jednostki wysyłkowej.
-    </div>
-
-{% endif %}
         </section>
 
-    </div>
-
-    {% if shipment_unit_history %}
-    <section class="shipment-history">
-        <h2>Historia zmian jednostek</h2>
-        <div class="shipment-history-list">
-        {% for entry in shipment_unit_history %}
-            <article class="shipment-history-item">
-                <strong>{{ entry.get_action_display }} — jednostka #{{ entry.shipment_unit_original_id }}</strong>
-                <div>{{ entry.changed_at|date:"d.m.Y H:i" }} — {{ entry.changed_by.get_full_name|default:entry.changed_by.username }}</div>
-                <div>Stan przed zmianą: {{ entry.quantity }} szt., {{ entry.palette|default:"Brak" }}, liczba palet: {{ entry.palette_quantity|default_if_none:"brak danych" }}</div>
-            </article>
-        {% endfor %}
-        </div>
-    </section>
     {% endif %}
 
     <a
@@ -1018,34 +1240,188 @@
 
 {% endblock %}
 
+
 {% block scripts %}
+
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+
     const quantity = document.getElementById("quantity");
     const units = document.getElementById("units_count");
     const palette = document.getElementById("palette");
     const pallets = document.getElementById("palette_quantity");
     const total = document.getElementById("totalQuantity");
+
+    const limit = document.getElementById("shipmentLimit");
+    const submit = document.getElementById("shipmentSubmit");
+    const message = document.getElementById("shipmentLimitMessage");
+    const form = document.getElementById("shipmentForm");
+
+    const available = Number(limit.dataset.available);
+    const settled = Number(limit.dataset.settled);
+    const packed = Number(limit.dataset.packed);
+
+    const progress = document.getElementById("packingProgress");
+    const progressNote = document.getElementById("packingProgressNote");
+
     let previous = Number(pallets.value) || 1;
-    function update() {
-        const n = Number(units.value) || 0;
-        total.textContent = ((Number(quantity.value) || 0) * n).toLocaleString("pl-PL")
-            + " szt. / " + ((Number(pallets.value) || 0) * n).toLocaleString("pl-PL") + " palet";
+
+    // Pasek postępu pakowania
+
+    const percent = settled > 0
+        ? Math.round(packed / settled * 100)
+        : 0;
+
+    progress.value = Math.min(100, percent);
+
+    progressNote.textContent =
+        "Zapakowano " + percent + "% rozliczonej produkcji";
+
+    function formatNumber(value) {
+        return value.toLocaleString("pl-PL");
     }
+
+    function update() {
+
+        const qty = Number(quantity.value);
+        const n = Number(units.value);
+        const palletQty = Number(pallets.value);
+
+        const requested = qty * n;
+        const requestedPallets = palletQty * n;
+
+        total.textContent =
+            formatNumber(requested)
+            + " szt. / "
+            + formatNumber(requestedPallets)
+            + " palet";
+
+        const valid =
+            Number.isInteger(qty)
+            && qty > 0
+            && Number.isInteger(n)
+            && n >= 1
+            && n <= 100;
+
+        // Brak rozliczonej ilości do zapakowania
+
+        if (!Number.isFinite(available) || available <= 0) {
+
+            submit.disabled = true;
+
+            message.className = "shipment-error";
+
+            message.textContent =
+                "Brak dostępnej ilości do zapakowania.";
+
+            total.style.color = "#dc3545";
+
+            return false;
+        }
+
+        // Nieprawidłowa ilość
+
+        if (!valid) {
+
+            submit.disabled = true;
+
+            message.className = "shipment-error";
+
+            message.textContent =
+                "Podaj prawidłową ilość sztuk i liczbę jednostek (1–100).";
+
+            total.style.color = "#dc3545";
+
+            return false;
+        }
+
+        // Przekroczono rozliczoną ilość
+
+        if (requested > available) {
+
+            const exceeded = requested - available;
+
+            submit.disabled = true;
+
+            message.className = "shipment-error";
+
+            message.textContent =
+                "Przekroczono dostępną ilość o "
+                + formatNumber(exceeded)
+                + " szt. Maksymalnie możesz dodać "
+                + formatNumber(available)
+                + " szt.";
+
+            total.style.color = "#dc3545";
+
+            return false;
+        }
+
+        // Ilość prawidłowa
+
+        const remaining = available - requested;
+
+        submit.disabled = false;
+
+        message.className = "shipment-limit-note";
+
+        message.textContent =
+            "Po dodaniu pozostanie "
+            + formatNumber(remaining)
+            + " szt. do zapakowania.";
+
+        total.style.color = "#198754";
+
+        return true;
+    }
+
     function syncPalette() {
+
         const none = palette.value === "No palette";
+
         if (none) {
+
             previous = Number(pallets.value) || previous;
             pallets.value = 0;
+
         } else if (pallets.readOnly) {
+
             pallets.value = previous;
+
         }
+
         pallets.readOnly = none;
+
         update();
     }
-    [quantity, units, pallets].forEach(input => input.addEventListener("input", update));
+
+    // Przeliczanie ilości podczas wpisywania
+
+    [quantity, units, pallets].forEach(function (input) {
+
+        input.addEventListener("input", update);
+
+    });
+
     palette.addEventListener("change", syncPalette);
+
+    // Dodatkowa kontrola przed wysłaniem formularza
+
+    form.addEventListener("submit", function (event) {
+
+        if (!update()) {
+
+            event.preventDefault();
+
+        }
+
+    });
+
+    // Inicjalizacja formularza
+
     syncPalette();
+
 });
 </script>
+
 {% endblock %}

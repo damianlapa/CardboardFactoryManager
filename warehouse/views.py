@@ -3332,6 +3332,16 @@ class ShipmentUnitCreateView(LoginRequiredMixin, View):
             .order_by("-changed_at", "-id")
         )
 
+        settled_quantity = order.settled_quantity()
+
+        packed_quantity = (
+                ShipmentUnit.objects
+                .filter(order=order)
+                .aggregate(total=Sum("quantity"))["total"] or 0
+        )
+
+        available_quantity = max(0, settled_quantity - packed_quantity)
+
         context = {
             "order": order,
             "packaging": packaging,
@@ -3342,7 +3352,10 @@ class ShipmentUnitCreateView(LoginRequiredMixin, View):
             "palette_quantity": 1,
             "selected_palette_id": "",
             "selected_customer_id": order.customer_id,
-            "customers": Buyer.objects.all()
+            "customers": Buyer.objects.all(),
+            "settled_quantity": settled_quantity,
+            "packed_quantity": packed_quantity,
+            "available_quantity": available_quantity,
         }
 
         context.update(kwargs)
@@ -3386,10 +3399,49 @@ class ShipmentUnitCreateView(LoginRequiredMixin, View):
             return render(request, self.template_name, self.get_context(order, **submitted, error=str(exc)))
 
         with transaction.atomic():
+            order = Order.objects.select_for_update().get(pk=order.pk)
+
+            # Ilość rozliczona w produkcji
+            settled_quantity = order.settled_quantity()
+
+            # Ilość przypisana do istniejących jednostek
+            existing_quantity = (
+                    ShipmentUnit.objects
+                    .filter(order=order)
+                    .aggregate(total=Sum("quantity"))["total"] or 0
+            )
+
+            # Ilość, którą użytkownik chce dodać
+            new_quantity = quantity * units_count
+
+            # Pozostała ilość do zapakowania
+            available_quantity = max(0, settled_quantity - existing_quantity)
+
+            if new_quantity > available_quantity:
+                return render(
+                    request,
+                    self.template_name,
+                    self.get_context(
+                        order,
+                        **submitted,
+                        error=(
+                            f"Nie można dodać jednostek wysyłkowych. "
+                            f"Rozliczono: {settled_quantity} szt. "
+                            f"Zapakowano: {existing_quantity} szt. "
+                            f"Pozostało do zapakowania: {available_quantity} szt. "
+                            f"Próbujesz dodać: {new_quantity} szt."
+                        ),
+                    ),
+                )
+
             for _ in range(units_count):
                 ShipmentUnit.objects.create(
-                    order=order, quantity=quantity, palette=palette,
-                    palette_quantity=palette_quantity, created_by=request.user, customer=buyer,
+                    order=order,
+                    quantity=quantity,
+                    palette=palette,
+                    palette_quantity=palette_quantity,
+                    created_by=request.user,
+                    customer=buyer,
                 )
         messages.success(request, f"Dodano jednostki: {units_count}. Łącznie {quantity * units_count} szt., {palette_quantity * units_count} palet.")
         return redirect("warehouse:shipment-unit-create", order_id=order.id)
