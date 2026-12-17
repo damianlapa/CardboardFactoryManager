@@ -1,0 +1,54 @@
+{% extends "warehouse/__mobile_loading_base__.html" %}
+{% block title %}Skanowanie do inwentaryzacji{% endblock %}
+{% block content %}
+{% include "warehouse/_inventory_styles.html" %}
+<div class="loading-page">
+    <h2 class="inventory-title">Inwentaryzacja</h2>
+
+    {% if not inventory %}
+        <div class="scan-status error">Brak aktywnej inwentaryzacji. Jednostka nie została dodana do załadunku ani do spisu.</div>
+        <a href="{% url 'warehouse:inventory-list' %}" class="shipment-link">Lista inwentaryzacji</a>
+    {% else %}
+        <div class="scan-status success">{{ inventory.name }} · #{{ inventory.id }}</div>
+        {% if existing_item %}
+            <div class="scan-status warning">Jednostka została już policzona: {{ existing_item.quantity }} szt. / {{ existing_item.palette_quantity }} palet. Nie dodano ponownie.</div>
+        {% endif %}
+
+        {% if shipment_item %}
+            <div class="scan-status warning">
+                Jednostka przypisana do wysyłki #{{ shipment_item.shipment_id }} ({{ shipment_item.shipment.get_status_display }}).
+                Jeśli fizycznie znajduje się w magazynie, możesz ująć ją w spisie.
+            </div>
+        {% endif %}
+
+        <div class="unit-card">
+            <div class="unit-header">
+                <div>JEDNOSTKA WYSYŁKOWA</div>
+                <div class="unit-id">#{{ shipment_unit.id }}</div>
+            </div>
+            <div class="unit-row"><div class="unit-label">Klient</div><div class="unit-value">{{ shipment_unit.customer|default:order.customer }}</div></div>
+            <div class="unit-row"><div class="unit-label">Zlecenie</div><div class="unit-value">{{ order }}</div></div>
+            <div class="unit-row"><div class="unit-label">Produkt</div><div class="unit-value">{{ shipment_unit.product|default:order.product|default:order.name }}</div></div>
+            <div class="unit-row"><div class="unit-label">Sztuki wg etykiety</div><div class="unit-value">{{ shipment_unit.quantity }} szt.</div></div>
+            <div class="unit-row"><div class="unit-label">Rodzaj palety</div><div class="unit-value">{{ shipment_unit.palette|default:"—" }}</div></div>
+            <div class="unit-row"><div class="unit-label">Palety wg etykiety</div><div class="unit-value">{{ shipment_unit.palette_quantity }}</div></div>
+        </div>
+
+        {% if not existing_item %}
+            <p>Potwierdź faktyczną ilość całej jednostki. Możesz skorygować liczby bez zmieniania etykiety.</p>
+            <form method="post" class="inventory-form">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit" class="loading-button">Dodaj do inwentaryzacji</button>
+            </form>
+        {% endif %}
+
+        <a href="{% url 'warehouse:inventory-detail' inventory.id %}" class="shipment-link">Otwórz aktualny spis</a>
+        <div class="summary metrics">
+            <div><strong>{{ totals.units_count }}</strong>Jednostki</div>
+            <div><strong>{{ totals.palettes_count }}</strong>Palety</div>
+            <div><strong>{{ totals.total_quantity }}</strong>Sztuki</div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

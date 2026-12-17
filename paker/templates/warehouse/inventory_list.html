@@ -1,0 +1,34 @@
+{% extends "warehouse/__mobile_loading_base__.html" %}
+{% block title %}Inwentaryzacje{% endblock %}
+{% block content %}
+{% include "warehouse/_inventory_styles.html" %}
+<div class="loading-page inventory-page">
+    <h2 class="inventory-title">Inwentaryzacje</h2>
+    {% if active_inventory %}
+        <div class="scan-status success">Aktywny spis: {{ active_inventory.name }}</div>
+        <a class="shipment-link" href="{% url 'warehouse:inventory-detail' active_inventory.id %}">Otwórz aktualną inwentaryzację</a>
+    {% elif perms.warehouse.add_inventory %}
+        <form class="inventory-form report-card" method="post" action="{% url 'warehouse:inventory-start' %}">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="loading-button">Rozpocznij inwentaryzację</button>
+        </form>
+    {% else %}
+        <div class="scan-status warning">Brak aktywnego spisu. Poproś osobę uprawnioną o jego rozpoczęcie.</div>
+    {% endif %}
+
+    {% for inventory in inventories %}
+        <div class="report-card">
+            <strong><a href="{% url 'warehouse:inventory-detail' inventory.id %}">#{{ inventory.id }} · {{ inventory.name }}</a></strong>
+            <p>{{ inventory.get_status_display }} · {{ inventory.created_at|date:"d.m.Y H:i" }}</p>
+            <div class="metrics">
+                <div><strong>{{ inventory.units_count }}</strong>Jednostki</div>
+                <div><strong>{{ inventory.palettes_count|default_if_none:"0" }}</strong>Palety</div>
+                <div><strong>{{ inventory.total_quantity|default_if_none:"0" }}</strong>Sztuki</div>
+            </div>
+        </div>
+    {% empty %}
+        <p>Nie ma jeszcze żadnej inwentaryzacji.</p>
+    {% endfor %}
+</div>
+{% endblock %}

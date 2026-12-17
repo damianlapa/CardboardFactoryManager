@@ -1,0 +1,64 @@
+{% extends "warehouse/__mobile_loading_base__.html" %}
+{% block title %}{{ inventory.name }}{% endblock %}
+{% block content %}
+{% include "warehouse/_inventory_styles.html" %}
+<div class="loading-page inventory-page">
+    <a href="{% url 'warehouse:inventory-list' %}">← Wszystkie inwentaryzacje</a>
+    <h2 class="inventory-title">{{ inventory.name }} · #{{ inventory.id }}</h2>
+    <p>{{ inventory.get_status_display }} · rozpoczęta {{ inventory.created_at|date:"d.m.Y H:i" }} przez {{ inventory.created_by }}</p>
+    {% if inventory.confirmed_at %}
+        <p>Zakończona {{ inventory.confirmed_at|date:"d.m.Y H:i" }} przez {{ inventory.confirmed_by }}</p>
+    {% endif %}
+    <div class="summary metrics">
+        <div><strong>{{ totals.units_count }}</strong>Jednostki</div>
+        <div><strong>{{ totals.palettes_count }}</strong>Palety</div>
+        <div><strong>{{ totals.total_quantity }}</strong>Sztuki</div>
+    </div>
+
+    <h3>Podsumowanie: klient / produkt</h3>
+    <div class="table-wrap">
+        <table class="inventory-table">
+            <thead><tr><th>Klient</th><th>Produkt</th><th class="number">Jednostki</th><th class="number">Palety</th><th class="number">Sztuki</th></tr></thead>
+            <tbody>
+            {% for row in summary %}
+                <tr>
+                    <td>{{ row.customer_name }}</td><td>{{ row.product_name }}</td>
+                    <td class="number">{{ row.units_count }}</td><td class="number">{{ row.palettes_count }}</td><td class="number">{{ row.total_quantity }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5">Brak zeskanowanych jednostek.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h3>Zeskanowane jednostki</h3>
+    {% for item in items %}
+        <div class="report-card">
+            <strong>Jednostka #{{ item.shipment_unit_original_id }} · {{ item.product_name }}</strong>
+            {% if not item.shipment_unit_id %}<p class="muted">Jednostka źródłowa została usunięta; zachowano dane spisu.</p>{% endif %}
+            <p>{{ item.customer_name }} · {{ item.order_name }}<br>{{ item.quantity }} szt. / {{ item.palette_quantity }} palet · {{ item.palette_name|default:"—" }}</p>
+            {% if item.quantity != item.label_quantity or item.palette_quantity != item.label_palette_quantity %}
+                <p class="scan-status warning">Ilość wg etykiety: {{ item.label_quantity }} szt. / {{ item.label_palette_quantity }} palet.</p>
+            {% endif %}
+            <p class="muted">{{ item.scanned_by }} · {{ item.scanned_at|date:"d.m.Y H:i" }}</p>
+            {% if inventory.status == "draft" and perms.warehouse.delete_inventoryitem %}
+                <form method="post" action="{% url 'warehouse:inventory-item-delete' inventory.id item.id %}" onsubmit="return confirm('Usunąć jednostkę ze spisu?');">
+                    {% csrf_token %}
+                    <button class="danger-button" type="submit">Usuń ze spisu</button>
+                </form>
+            {% endif %}
+        </div>
+    {% empty %}
+        <p>Zeskanuj pierwszy kod QR palety.</p>
+    {% endfor %}
+
+    {% if inventory.status == "draft" and perms.warehouse.change_inventory %}
+        <form method="post" action="{% url 'warehouse:inventory-finish' inventory.id %}" onsubmit="return confirm('Zakończyć spis? Po zakończeniu nie można dopisywać ani usuwać pozycji.');">
+            {% csrf_token %}
+            <button type="submit" class="loading-button">Zakończ inwentaryzację</button>
+        </form>
+        <p class="muted">Zakończenie spisu nie zmienia stanów magazynowych.</p>
+    {% endif %}
+</div>
+{% endblock %}

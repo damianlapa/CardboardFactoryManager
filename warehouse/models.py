@@ -2529,3 +2529,6 @@ class CustomerStockItem(models.Model):
     @property
     def below_minimum(self):
         return self.warehouse_stock.quantity < self.minimum_quantity
+
+
+from warehouse.inventory_models import Inventory, InventoryItem

@@ -1,0 +1,118 @@
+<style>
+    .loading-page {
+        max-width: 650px;
+        margin: 0 auto;
+        padding: 16px;
+    }
+
+    .scan-status {
+        margin-bottom: 16px;
+        padding: 14px;
+        border-radius: 8px;
+        text-align: center;
+        font-size: 17px;
+        font-weight: 700;
+    }
+
+    .scan-status.success {
+        background: #d1e7dd;
+        color: #0f5132;
+    }
+
+    .scan-status.warning {
+        background: #fff3cd;
+        color: #664d03;
+    }
+
+    .scan-status.error {
+        background: #f8d7da;
+        color: #842029;
+    }
+
+    .unit-card {
+        overflow: hidden;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+    }
+
+    .unit-header {
+        padding: 16px;
+        background: #212529;
+        color: #fff;
+        text-align: center;
+    }
+
+    .unit-id {
+        font-size: 30px;
+        font-weight: 700;
+    }
+
+    .unit-row {
+        display: grid;
+        grid-template-columns: 130px 1fr;
+        border-bottom: 1px solid #eee;
+    }
+
+    .unit-row:last-child {
+        border-bottom: 0;
+    }
+
+    .unit-label {
+        padding: 12px;
+        background: #f5f5f5;
+        font-weight: 600;
+    }
+
+    .unit-value {
+        padding: 12px;
+        font-weight: 600;
+    }
+
+    .loading-button {
+        display: block;
+        width: 100%;
+        margin-top: 18px;
+        border: 0;
+        border-radius: 8px;
+        padding: 16px;
+        background: #198754;
+        color: #fff;
+        font-size: 19px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .shipment-link {
+        display: block;
+        margin-top: 12px;
+        border-radius: 8px;
+        padding: 14px;
+        background: #212529;
+        color: #fff;
+        text-align: center;
+        text-decoration: none;
+        font-weight: 700;
+    }
+
+    .summary {
+        margin-top: 20px;
+        padding: 14px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+    }
+
+    .inventory-page { max-width: 1000px; }
+    .inventory-form input:not([type="hidden"]) { box-sizing: border-box; display: block; width: 100%; padding: 12px; border: 1px solid #bbb; border-radius: 6px; font-size: 17px; }
+    .inventory-form label { display: block; font-weight: 600; margin-bottom: 6px; }
+    .inventory-form .errorlist { color: #842029; }
+    .inventory-title { margin: 0 0 12px; }
+    .report-card { padding: 14px; border: 1px solid #ddd; border-radius: 8px; margin: 12px 0; overflow-wrap: anywhere; }
+    .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; }
+    .metrics strong { display: block; font-size: 22px; }
+    .table-wrap { overflow-x: auto; }
+    .inventory-table { width: 100%; border-collapse: collapse; }
+    .inventory-table td, .inventory-table th { padding: 10px 8px; border-bottom: 1px solid #ddd; text-align: left; }
+    .inventory-table td.number, .inventory-table th.number { text-align: right; white-space: nowrap; }
+    .danger-button { background: #842029; color: white; border: 0; border-radius: 6px; padding: 10px 14px; cursor: pointer; }
+    .muted { color: #666; }
+</style>

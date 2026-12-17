@@ -15,7 +15,15 @@ from warehouse.monthly_reports_views import MonthlyWarehouseReportView
 from warehouse.lead_time import lead_time_report
 from warehouse.modern_views.products import ProductCreateView
 
-
+from warehouse.inventory_views import (
+    InventoryAwareLoadingScanView,
+    InventoryScanView,
+    InventoryListView,
+    InventoryStartView,
+    InventoryDetailView,
+    InventoryFinishView,
+    InventoryItemDeleteView,
+)
 
 
 app_name = 'warehouse'
@@ -210,7 +218,7 @@ urlpatterns += [
 urlpatterns += [
     path(
         "loading/scan/<str:token>/",
-        ShipmentUnitLoadingScanView.as_view(),
+        InventoryAwareLoadingScanView.as_view(),
         name="shipment-unit-loading-scan",
     ),
 
@@ -263,5 +271,19 @@ urlpatterns += [
         "shipment-items/quantities/",
         ShipmentItemQuantityListView.as_view(),
         name="shipment-item-quantity-list",
+    ),
+]
+
+
+urlpatterns += [
+    path("inventory/", InventoryListView.as_view(), name="inventory-list"),
+    path("inventory/start/", InventoryStartView.as_view(), name="inventory-start"),
+    path("inventory/scan/<str:token>/", InventoryScanView.as_view(), name="inventory-scan"),
+    path("inventory/<int:inventory_id>/", InventoryDetailView.as_view(), name="inventory-detail"),
+    path("inventory/<int:inventory_id>/finish/", InventoryFinishView.as_view(), name="inventory-finish"),
+    path(
+        "inventory/<int:inventory_id>/items/<int:item_id>/delete/",
+        InventoryItemDeleteView.as_view(),
+        name="inventory-item-delete",
     ),
 ]
