@@ -14,31 +14,15 @@ from paker.views.dashboard import DashboardView
 urlpatterns = [
     path('production/', include('production.urls')),
     path("quotations/", include("quotations.urls")),
-    path(
-        "modern_production/",
-        include(
-            "production.modern_urls"
-        ),
-    ),
+    path("modern_production/", include("production.modern_urls")),
     path('orders/', include('orders.urls')),
     path('deliveries/', include('deliveries.urls')),
     path('tasks/', include('tasks.urls')),
     path('whm/', include('warehousemanager.urls')),
     path('warehouse/', include('warehouse.urls', namespace='warehouse')),
-
-    path(
-            "modern_warehouse/",
-            include(
-                "warehouse.modern_urls"
-            ),
-        ),
-
+    path("modern_warehouse/", include("warehouse.modern_urls")),
     path("maintenance/", include("maintenance.urls")),
-
     path('admin/', admin.site.urls, name='admin'),
-
-    path('buyer-add/', AddBuyer.as_view(), name='buyer-add'),
-    path('buyers/', BuyersList.as_view(), name='buyers'),
 ]
 
 urlpatterns += [
@@ -71,17 +55,11 @@ urlpatterns += [
 
 # absences
 urlpatterns += [
-    # path('absences-list/', AbsencesList.as_view(), name='absence-list'),
-    path('absences/', AbsencesAndHolidays.as_view(), name='absences'),
     path('add-absence/', AbsenceAdd.as_view(), name='add-absence'),
     path('person-absences/<int:person_id>/', PersonAbsences.as_view(), name='person-absences'),
     path('absence-delete/', AbsenceDelete.as_view(), name='absence-delete'),
 ]
 
-# ajax modern_views
-urlpatterns += [
-    path('get-local-var/<str:variable_name>/', GetLocalVar.as_view(), name='get-local-var'),
-]
 
 # colors
 urlpatterns += [

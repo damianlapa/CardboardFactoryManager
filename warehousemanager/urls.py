@@ -177,18 +177,6 @@ urlpatterns = [
 
     # Legacy fallback
 
-    path(
-        "legacy/absences-list/",
-        AbsencesList.as_view(),
-        name="legacy-absence-list",
-    ),
-
-    path(
-        "legacy/absences-list/data/",
-        AbsencesAndHolidays.as_view(),
-        name="legacy-absence-calendar-data",
-    ),
-
     # ============================================================
     # VACATIONS
     # ACTIVE: MODERN
