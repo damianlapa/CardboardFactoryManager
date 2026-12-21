@@ -76,11 +76,6 @@ urlpatterns += [
 ]
 
 
-# navigation
-urlpatterns += [
-    path('main-page/', MainPageView.as_view(), name='main-page'),
-]
-
 # palettes
 urlpatterns += [
     path('palette-quantities/', PaletteQuantitiesView.as_view(), name='palette-quantities'),
