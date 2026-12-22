@@ -129,12 +129,6 @@ urlpatterns = [
         name="legacy-employee-list",
     ),
 
-    path(
-        "legacy/person/<int:person_id>/",
-        PersonDetailView.as_view(),
-        name="legacy-person-details",
-    ),
-
 
     # Work time report - still legacy
 
@@ -194,20 +188,6 @@ urlpatterns = [
         name="vacation-person",
     ),
 
-    # Legacy fallback
-
-    path(
-        "legacy/vacations/",
-        AvailableVacation.as_view(),
-        name="legacy-vacations",
-    ),
-
-    path(
-        "legacy/vacations/<int:person_id>/",
-        PersonsVacations.as_view(),
-        name="legacy-vacation-person",
-    ),
-
     # ============================================================
     # PUNCHES - MODERN
     # ============================================================
@@ -242,40 +222,6 @@ urlpatterns = [
         name="punch-delete",
     ),
 
-    # ============================================================
-    # PUNCHES - LEGACY FALLBACK
-    # ============================================================
-
-    path(
-        "legacy/punches/",
-        PunchesList.as_view(),
-        name="legacy-punches",
-    ),
-
-    path(
-        "legacy/punches/add/",
-        PunchAdd.as_view(),
-        name="legacy-punch-add",
-    ),
-
-    path(
-        "legacy/punch/<int:punch_id>/",
-        PunchDetails.as_view(),
-        name="legacy-punch-details",
-    ),
-
-    path(
-        "legacy/punch/<int:punch_id>/edit/",
-        PunchEdit.as_view(),
-        name="legacy-punch-edit",
-    ),
-
-    path(
-        "legacy/punch/<int:punch_id>/delete/",
-        PunchDelete.as_view(),
-        name="legacy-punch-delete",
-    ),
-
     # COLORS - MODERN
 
     path(
@@ -294,26 +240,6 @@ urlpatterns = [
         "colors/bucket/<int:bucket_id>/",
         ModernBucketDetailView.as_view(),
         name="bucket-details",
-    ),
-
-    # COLORS - LEGACY
-
-    path(
-        "legacy/colors/",
-        ColorListView.as_view(),
-        name="legacy-colors",
-    ),
-
-    path(
-        "legacy/colors/<int:color_id>/",
-        ColorDetail.as_view(),
-        name="legacy-color-details",
-    ),
-
-    path(
-        "legacy/colors/bucket/<int:bucket_id>/",
-        BucketDetail.as_view(),
-        name="legacy-bucket-details",
     ),
 
     # ========================================================

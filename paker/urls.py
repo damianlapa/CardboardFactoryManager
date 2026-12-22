@@ -53,19 +53,9 @@ urlpatterns += [
     ),
 ]
 
-# absences
-urlpatterns += [
-    path('add-absence/', AbsenceAdd.as_view(), name='add-absence'),
-    path('person-absences/<int:person_id>/', PersonAbsences.as_view(), name='person-absences'),
-    path('absence-delete/', AbsenceDelete.as_view(), name='absence-delete'),
-]
-
 
 # colors
 urlpatterns += [
-    # path('colors/', ColorListView.as_view(), name='colors'),
-    # path('color/<int:color_id>/', ColorDetail.as_view(), name='color'),
-    # path('colors/refresh/', ColorRefresh.as_view(), name='color-refresh'),
     path('colors/bucket/<int:bucket_id>/', BucketDetail.as_view(), name='bucket-details'),
     path('colors/bucket/<int:bucket_id>/qrcode/', BucketQRCode.as_view(), name='bucketQRcode')
 ]
@@ -79,10 +69,6 @@ urlpatterns += [
 # palettes
 urlpatterns += [
     path('palette-quantities/', PaletteQuantitiesView.as_view(), name='palette-quantities'),
-]
-# persons
-urlpatterns += [
-    path('persons/', PersonListView.as_view(), name='persons'),
 ]
 
 # reminders
@@ -99,12 +85,6 @@ urlpatterns += [
     path('service-create/', ServiceCreate.as_view(), name='service-create'),
     path('service-update/<int:pk>/', ServiceUpdate.as_view(), name='service-update'),
     path('service-delete/<int:pk>/', ServiceDelete.as_view(), name='service-delete'),
-]
-
-# vacations
-urlpatterns += [
-    # path('vacations/', AvailableVacation.as_view(), name='vacations'),
-    # path('persons-vacations/<int:person_id>/', PersonsVacations.as_view(), name='persons-vacations')
 ]
 
 # profile
