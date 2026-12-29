@@ -8,7 +8,7 @@ from django.views import View
 from warehouse.models import Shipment, ShipmentUnit, Warehouse, WarehouseStock
 
 
-FINISHED_GOODS_WAREHOUSE = "MAGAZYN WYROBÓW GOTOWYCH"
+FINISHED_GOODS_WAREHOUSES = ("MAGAZYN WYROBÓW GOTOWYCH", "MAGAZYN WYPRZEDAŻOWY")
 POLISH_LETTERS = {
     "ą": ("a", 1), "ć": ("c", 1), "ę": ("e", 1), "ł": ("l", 1),
     "ń": ("n", 1), "ó": ("o", 1), "ś": ("s", 1),
@@ -26,7 +26,7 @@ class ShipmentUnitStockView(LoginRequiredMixin, View):
     template_name = "warehouse/modern/customer_stock/shipment_unit_stock.html"
 
     def get(self, request):
-        warehouses = list(Warehouse.objects.filter(name=FINISHED_GOODS_WAREHOUSE))
+        warehouses = list(Warehouse.objects.filter(name__in=FINISHED_GOODS_WAREHOUSES))
         stocks_by_name = defaultdict(list)
         for stock in (
             WarehouseStock.objects.filter(
@@ -147,7 +147,7 @@ class ShipmentUnitStockView(LoginRequiredMixin, View):
         return render(request, self.template_name, {
             "customers": customer_groups,
             "comparison": comparison,
-            "warehouse_name": FINISHED_GOODS_WAREHOUSE,
+            "warehouse_name": FINISHED_GOODS_WAREHOUSES,
             "warehouse_found": bool(warehouses),
             "unassigned_units_count": unassigned_units_count,
             "unassigned_quantity": unassigned_quantity,

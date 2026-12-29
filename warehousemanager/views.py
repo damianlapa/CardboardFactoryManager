@@ -1,26 +1,28 @@
-import datetime
+# warehousemanager.views
 
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse, JsonResponse
 from django.views import View
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from django.contrib.auth import authenticate, login, logout
-from django.contrib.auth.decorators import permission_required
-from django.core.paginator import Paginator
+from django.contrib.auth import authenticate, login
 from django.views.generic.edit import CreateView, UpdateView, DeleteView
 from django.views.generic.detail import DetailView
 from django.views.generic.list import ListView
 from django.urls import reverse_lazy
-import calendar
-import json
-import qrcode
+from django.template.loader import get_template
+from django.contrib import messages
+
 from io import BytesIO
-import base64
 from PIL import Image, ImageDraw, ImageFont
+from xhtml2pdf import pisa
+
+import qrcode
+import base64
+
+
 from warehousemanager.functions import *
 from warehousemanager.forms import *
-from django.template.loader import get_template
-from xhtml2pdf import pisa
+from warehousemanager.models import Person
 
 
 class StartPage(View):
@@ -214,45 +216,6 @@ class BucketQRCode(View):
         return response
 
 
-# contract view
-class ContractCreate(PermissionRequiredMixin, CreateView):
-    permission_required = 'warehousemanager.add_contract'
-    model = Contract
-    fields = ['worker', 'type', 'date_start', 'date_end', 'salary', 'extra_info']
-
-
-# reminder view
-class ReminderListView(PermissionRequiredMixin, View):
-    permission_required = 'warehousemanager.view_reminder'
-
-    def get(self, request):
-        reminders = Reminder.objects.all().order_by('create_date')
-        return render(request, 'warehousemanager-reminders-list.html', locals())
-
-
-class ReminderDetailsView(PermissionRequiredMixin, View):
-    permission_required = 'warehousemanager.view_reminder'
-
-    def get(self, request, reminder_id):
-        reminder = Reminder.objects.get(id=int(reminder_id))
-        reminder_content = compose_mail(reminder)
-        if not reminder.sent_date:
-            reminder.sent_date = datetime.date.today()
-            reminder.save()
-
-        return render(request, 'warehousemanager-reminder-details.html', locals())
-
-
-class ReminderDeleteView(PermissionRequiredMixin, View):
-    permission_required = 'warehousemanager.delete_reminder'
-
-    def get(self, request, reminder_id):
-        reminder = Reminder.objects.get(id=int(reminder_id))
-        reminder.delete()
-
-        return redirect('reminders')
-
-
 class PaletteQuantitiesView(PermissionRequiredMixin, View):
     permission_required = 'warehousemanager.view_palette'
 
@@ -314,44 +277,6 @@ class PaletteQuantitiesView(PermissionRequiredMixin, View):
             current_quantity_table_data[2][palettes_list.index(p)] = difference
 
         return render(request, 'warehousemanager-palettes-quantities.html', locals())
-
-
-# profile-view
-class ProfileView(LoginRequiredMixin, View):
-    login_url = reverse_lazy('login')
-
-    def get(self, request):
-        user = request.user
-        form = PasswordForm()
-        return render(request, 'warehousemanager-profile.html', locals())
-
-    def post(self, request):
-
-        form = PasswordForm(request.POST)
-        user = request.user
-
-        if form.is_valid():
-            username = user.username
-
-            if user.check_password(form.cleaned_data['old_password']) and form.cleaned_data['new_password'] == \
-                    form.cleaned_data['repeated_password']:
-                user.set_password(form.cleaned_data['new_password'])
-                user.save()
-
-                username = user.username
-
-                user = authenticate(username=username, password=form.cleaned_data['new_password'])
-
-                if user is not None:
-                    login(request, user)
-
-                statement = 'Password changed'
-
-            else:
-
-                statement = 'Password change unsuccessful'
-
-            return render(request, 'warehousemanager-profile.html', locals())
 
 
 class MonthlyCardPresence(PermissionRequiredMixin, View):
@@ -1025,48 +950,6 @@ class MonthlyCardPresenceAll(PermissionRequiredMixin, View):
         return response
 
 
-class WorkRemindersView(PermissionRequiredMixin, View):
-    permission_required = 'authentication_and_authorization.view_permission'
-    login_url = reverse_lazy('login')
-
-    def get(self, request):
-        if request.GET.get('all') == '+':
-            reminders = WorkReminder.objects.all()
-        else:
-            reminders = WorkReminder.objects.filter(active=True)
-
-        return render(request, 'whm/workreminders.html', locals())
-
-
-class WorkReminderAdd(PermissionRequiredMixin, View):
-    permission_required = 'authentication_and_authorization.view_permission'
-    login_url = reverse_lazy('login')
-
-    def get(self, request):
-        form = WorkReminderForm()
-        return render(request, 'whm/workreminder-add.html', locals())
-
-    def post(self, request):
-        form = WorkReminderForm(request.POST)
-
-        if form.is_valid():
-            new_reminder = WorkReminder(**form.cleaned_data)
-            new_reminder.save()
-            return redirect('workreminders')
-
-        else:
-            pass
-
-
-class GluerNumberView(PermissionRequiredMixin, View):
-    permission_required = "warehouse.view_gluer_number"
-    login_url = reverse_lazy('login')
-
-    def get(self, request):
-        gluer_numbers = GluerNumber.objects.all().order_by('number')
-        return render(request, 'whm/gluernumbers.html', locals())
-
-
 class GluerNumberGet(View):
     def get(self, request):
         dimensions = request.GET.get('dimensions')
@@ -1162,197 +1045,6 @@ class PunchNumberGet(View):
         return JsonResponse(data)
 
 
-class PrintPolymers(LoginRequiredMixin, View):
-    login_url = reverse_lazy('login')
-
-    def get(self, request):
-        polymers = Photopolymer.objects.filter(active=True)
-
-        response = HttpResponse(content_type='application/pdf')
-        response['Content-Disposition'] = f'filename="polymers.pdf"'
-        logo_url = os.environ['PAKER_MAIN'] + 'static/images/paker-logo.png'
-        font_url = os.environ['PAKER_MAIN'] + 'static/fonts/roboto/'
-
-        html = None
-
-        now = datetime.datetime.now()
-
-        template_path = 'whm/polymers-all-list.html'
-        context = locals()
-        template = get_template(template_path)
-        if not html:
-            html = template.render(context)
-        else:
-            html = html + template.render(context)
-
-        # create a pdf
-        pisa_status = pisa.CreatePDF(
-            html, dest=response, encoding='UTF-8')
-        # if error
-        if pisa_status.err:
-            return HttpResponse('We had some errors <pre>' + html + '</pre>')
-        return response
-
-
-class ActiveHours(LoginRequiredMixin, View):
-    login_url = reverse_lazy('login')
-
-    def get(self, request):
-        d = request.GET.get('d')
-        m = request.GET.get('m')
-        y = request.GET.get('y')
-
-        first_day = datetime.date(2024, 1, 1)
-        if all((y, m, d)):
-            d = int(d)
-            m = int(m)
-            y = int(y)
-            first_day = datetime.date(y, m, d)
-        day = first_day
-        last_day = datetime.date.today() + datetime.timedelta(days=1)
-
-        ld = request.GET.get('ld')
-        lm = request.GET.get('lm')
-        ly = request.GET.get('ly')
-
-        if all((ly, lm, ld)):
-            ld = int(ld)
-            lm = int(lm)
-            ly = int(ly)
-            last_day = datetime.date(ly, lm, ld)
-
-        weeks = []
-        months = []
-        week = []
-        month = []
-        months_results = []
-        weeks_results = []
-
-        while day != last_day:
-            holiday = Holiday.objects.filter(holiday_date=day)
-            if not holiday:
-                day_data = Person.active_hours_per_day(day)
-                if day.isoweekday() <= 5:
-                    week.append(day_data)
-
-                else:
-                    if week:
-                        weeks.append(week)
-                        week = []
-                if calendar.monthrange(day.year, day.month)[1] != day.day:
-                    if day.isoweekday() <= 5:
-                        month.append(day_data)
-                else:
-                    months.append([f'{day.year}.{day.month}'] + [month])
-                    month = []
-            day += datetime.timedelta(days=1)
-
-        for m in months:
-            result = [0 for _ in range(6)]
-            for day in m[1]:
-                result = [x + y for x, y in zip(result, day)]
-            result.append(sum(result))
-            result = list(map(int, result))
-            months_results.append([m[0]] + result)
-
-        for w in weeks:
-            result = [0 for _ in range(6)]
-            for day in w:
-                result = [x + y for x, y in zip(result, day)]
-            result.append(sum(result))
-            weeks_results.append(result)
-
-        return render(request, 'whm/active_hours.html', locals())
-
-
-# to delete?
-# class WorkersVacationsTest(View):
-#     def get(self, request):
-#         result = ''
-#         workers = Person.objects.all()
-#         workers_cumulative = {}
-#         for y in range(2017, datetime.date.today().year + 1):
-#             result += f'<h1>{y}</h1>'
-#             for w in workers:
-#                 if w.worker_vacation_in_year(y):
-#                     if not w.job_end:
-#                         vacations = 0 if not 'UW' in w.worker_vacations(y).keys() else w.worker_vacations(y)['UW']
-#                         vacations_on_demand = 0 if not 'UŻ' in w.worker_vacations(y).keys() else w.worker_vacations(y)['UŻ']
-#                         vacations += vacations_on_demand
-#                         result += f'<h3>{w} - [{w.worker_vacation_in_year(y) - vacations}] {w.worker_vacation_in_year(y)} - {w.worker_vacations(y)}</h3>'
-#                         if w in workers_cumulative.keys():
-#                             workers_cumulative[w] += w.worker_vacation_in_year(y) - vacations
-#                         else:
-#                             workers_cumulative[w] = w.worker_vacation_in_year(y) - vacations
-#             result += '<hr>'
-#
-#         result += '<hr>'
-#         workers_data = [(worker, workers_cumulative[worker]) for worker in workers_cumulative.keys()]
-#         workers_data.sort(key=lambda x:x[0].last_name)
-#
-#         for data in workers_data:
-#             result += f'<h2>{data[0]} :: {data[1]}<h2>'
-#
-#
-#         return HttpResponse(result)
-
-
-class NoteAdd(PermissionRequiredMixin, View):
-    permission_required = 'warehousemanager.add_note'
-
-    def get(self, request):
-        note_form = NoteForm()
-
-        return render(request, 'warehousemanager-add-note.html', locals())
-
-    def post(self, request):
-        note_form = NoteForm(request.POST)
-        if note_form.is_valid():
-            genre = note_form.cleaned_data['genre']
-            title = note_form.cleaned_data['title']
-            content = note_form.cleaned_data['content']
-            new_note = Note.objects.create(genre=genre, title=title, content=content)
-
-            new_note.save()
-
-            return redirect('deliveries-calendar')
-
-
-# wszystkie notatki
-class AllNotes(PermissionRequiredMixin, View):
-    permission_required = 'warehousemanager.view_note'
-
-    def get(self, request):
-        all_notes = Note.objects.all()
-        return render(request, 'warehousemanager-all-notes.html', locals())
-
-
-class NoteDetailsView(PermissionRequiredMixin, View):
-    permission_required = 'warehousemanager.view_note'
-
-    def get(self, request, note_id):
-        note = Note.objects.get(id=note_id)
-        return render(request, 'note-details.html', locals())
-
-
-class NoteDeleteView(PermissionRequiredMixin, View):
-    permission_required = 'warehousemanager.view_note'
-
-    def get(self, request, note_id):
-        note = Note.objects.get(id=note_id)
-        note.delete()
-        return redirect('deliveries-calendar')
-
-
-from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.shortcuts import redirect, render
-from django.views import View
-
-from warehousemanager.forms import PersonPinForm
-from warehousemanager.models import Person
-
-
 class PersonPinChangeView(LoginRequiredMixin, View):
     login_url = "login"
     template_name = "whm/person_pin_change.html"
@@ -1364,8 +1056,6 @@ class PersonPinChangeView(LoginRequiredMixin, View):
         ).first()
 
     def get(self, request):
-
-        print('%%%%')
         person = self.get_person(request)
 
         if not person:
