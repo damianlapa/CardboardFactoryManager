@@ -136,7 +136,7 @@ def build_jassboard_order(
         requirement
     )
 
-    if bigi == requirement.sheet_width:
+    if str(bigi) == str(requirement.sheet_width):
         bigi = ""
 
     payload = {
