@@ -136,6 +136,9 @@ def build_jassboard_order(
         requirement
     )
 
+    if bigi == requirement.sheet_width:
+        bigi = ""
+
     payload = {
         "AdresDostawyErpId":
             settings.JASSBOARD_ADDRESS_ERP_ID,
